@@ -10,18 +10,22 @@
     <p class="flash-success" role="status" th:if="${success}" th:text="${success}"></p>
     <p class="flash-error" role="alert" th:if="${error}" th:text="${error}"></p>
     <div class="product-detail">
-        <div class="gallery" th:with="gallery=${product.images()}, cover=${#lists.isEmpty(gallery) ? product.thumbnail() : gallery[0].url()}">
+        <div class="gallery" th:with="gallery=${product.genericImages()}, cover=${#lists.isEmpty(gallery) ? product.thumbnail() : gallery[0].url()}">
             <div class="detail-media">
                 <img th:if="${cover}" id="product-photo" th:src="${cover}" th:alt="${product.title()}"/>
                 <span class="image-missing" th:unless="${cover}">Produktbild folgt</span>
                 <!-- Live Rückennummer/Name overlay (e.g. a Trikot) - positioned over whichever
                      image is currently shown (the selected variant's own image if it has one,
-                     see shop.js updateVariantImage(), otherwise this product's own gallery
+                     see shop.js updateGallery(), otherwise this product's own gallery
                      image above). Only visible while the selected variant needsPersonalization(). -->
                 <div class="trikot-preview-number" id="trikot-preview-number" hidden></div>
                 <div class="trikot-preview-name" id="trikot-preview-name" hidden></div>
             </div>
-            <div class="thumbs" th:if="${gallery != null and gallery.size() > 1}" aria-label="Produktansichten">
+            <!-- Always rendered (even with 0/1 images) so shop.js can read the product's generic
+                 thumbs at init and append/remove the selected variant's own ones on top of them -
+                 see updateGallery(). Hidden via th:hidden/JS whenever there's nothing to pick
+                 between. -->
+            <div class="thumbs" id="product-thumbs" aria-label="Produktansichten" th:hidden="${gallery == null or gallery.size() <= 1}">
                 <a th:each="image, loop : ${gallery}" th:href="${image.url()}"
                    th:aria-current="${loop.first} ? 'true' : null"
                    th:aria-label="|Ansicht ${loop.count} von ${loop.size} anzeigen|">
@@ -64,10 +68,10 @@
             </dl>
             <form class="purchase-form" th:unless="${#lists.isEmpty(variants)}" th:action="@{/warenkorb/hinzufuegen}" method="post">
                 <input type="hidden" name="productId" th:value="${product.id()}"/>
-                <!-- Every variant's id/stock/personalization-need/option-values/own-image, read
+                <!-- Every variant's id/stock/personalization-need/option-values/own-images, read
                      by shop.js for: resolving the multi-option picker below, toggling the
-                     personalization fields+preview, and swapping in a variant's own image - see
-                     StorefrontController.variantDataJson(). -->
+                     personalization fields+preview, and adding the selected variant's own
+                     image(s) to the gallery - see StorefrontController.variantDataJson(). -->
                 <script type="application/json" id="variant-data" th:utext="${variantDataJson}">[]</script>
 
                 <!-- Single option (or none): one flat, unambiguous per-variant list - e.g. just

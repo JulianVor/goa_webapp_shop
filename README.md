@@ -138,13 +138,20 @@ personalisierbar, nur Teil der Vorlage). Medusa unterstützt das nativ pro Varia
 (`variant.images`/`variant.thumbnail`, verifiziert gegen `@medusajs/product`s Datenmodell -
 keine Krücke über Produkt-Metadata o.ä.).
 
-Die Produktseite zeigt automatisch **genau das Bild der gerade gewählten Kombination**
-anstelle der allgemeinen Produktgalerie, inklusive direkt beim Laden (vorausgewählt ist
-jeweils der erste Wert jeder Options-Gruppe, siehe oben) - solange nichts ausgewählt wird,
-bleibt es beim normalen Produktbild als Beispiel. Hat eine Variante kein eigenes Bild,
-bleibt es unverändert beim normalen Produktbild/der Galerie (zero Verhalten für jedes
-andere Produkt ohne Pro-Varianten-Bilder). Siehe `MedusaProduct.Variant.imageForDisplay()`
-und `updateVariantImage()` in `shop.js`.
+Die Produktbilder teilen sich dafür in zwei Gruppen, nach einer einfachen Regel: **Ist
+ein Bild im Medusa Admin als Bild einer bestimmten Variante zugewiesen? Ja → wird es nur
+gezeigt, während genau diese Variante gewählt ist. Nein → wird es immer gezeigt, egal
+welche Variante gewählt ist.** Für das Trikot heißt das z.B.: Vorderseite und
+Beispiel-Rückseite (keiner Variante zugewiesen, also allgemein) bleiben immer in der
+Galerie, dazu kommt - solange ausgewählt - das eine Bild der gerade gewählten Kombination
+(z.B. "Spezial Flock" in Größe M). Wechselt die Auswahl, verschwindet das alte
+Varianten-Bild wieder und das neue erscheint, die allgemeinen Bilder bleiben unberührt.
+Hat eine Variante kein eigenes Bild, bleibt es unverändert bei den allgemeinen Bildern
+(zero Verhalten für jedes andere Produkt ohne Pro-Varianten-Bilder). Siehe
+`MedusaProduct.genericImages()` (die allgemeinen Bilder - alles, was keine Variante für
+sich beansprucht), `MedusaProduct.Variant.imageUrls()` (die eigenen Bilder einer Variante)
+und `updateGallery()` in `shop.js`, das die Thumbnail-Leiste bei jeder Auswahländerung aus
+beiden Listen neu zusammensetzt.
 
 Während der Kunde Rückennummer/Name eintippt, erscheint die Live-Vorschau **direkt auf
 diesem Bild** (nicht mehr separat darunter) - reines Frontend, kein Server-Rendering,

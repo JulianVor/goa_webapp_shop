@@ -33,7 +33,7 @@ if (gallery) {
 
 const form = document.querySelector('.purchase-form');
 if (form) {
-    // Every variant's id/stock/personalization-need/option-values/own-image - see
+    // Every variant's id/stock/personalization-need/option-values/own-images - see
     // StorefrontController.variantDataJson(). Always present once there's at least one variant.
     const variantDataEl = document.getElementById('variant-data');
     const variantData = variantDataEl ? JSON.parse(variantDataEl.textContent) : [];
@@ -48,6 +48,13 @@ if (form) {
     const previewName = document.getElementById('trikot-preview-name');
     const numberInput = document.getElementById('personalization-number');
     const nameInput = document.getElementById('personalization-name');
+
+    // Generic images (always shown regardless of which variant is selected, e.g. a Trikot's
+    // Vorderseite + Beispielrückseite - see MedusaProduct.genericImages()), captured once here
+    // before updateGallery() starts adding/removing the selected variant's own ones on top.
+    const genericThumbUrls = thumbsStrip
+        ? Array.from(thumbsStrip.querySelectorAll('a')).map(a => a.href)
+        : [];
 
     // Two-option products (e.g. a Trikot: Größe + Ausführung) render one choice-group per
     // option (see product-detail.html) instead of a flat, ambiguous list of all variants -
@@ -131,20 +138,33 @@ if (form) {
     }
     window.addEventListener('resize', fitTrikotPreviewName);
 
-    // A variant can have its own image in Medusa (e.g. each Trikot combination its own back
-    // print, see MedusaProduct.Variant.imageForDisplay()) - shown in place of this product's
-    // general gallery image while that variant is selected, with the thumb strip (which would
-    // otherwise suggest other, unrelated angles) hidden meanwhile. Falls back to the original
-    // gallery image/thumbs for any variant without its own image - most products.
-    function updateVariantImage(matched) {
+    // A variant can have its own image(s) in Medusa (e.g. each Trikot Größe × Ausführung
+    // combination its own back print - see MedusaProduct.Variant.imageUrls()). Those show ONLY
+    // while that exact variant is selected, added on top of the product's generic images (which
+    // always show no matter the selection - see MedusaProduct.genericImages()/genericThumbUrls
+    // above). Most products have no per-variant images at all, so this just rebuilds the same
+    // generic thumbs every time - zero visible change for them.
+    function updateGallery(matched) {
         if (!productPhoto) return;
-        if (matched?.image) {
-            productPhoto.src = matched.image;
-            if (thumbsStrip) thumbsStrip.hidden = true;
-        } else {
-            if (defaultPhotoSrc) productPhoto.src = defaultPhotoSrc;
-            if (thumbsStrip) thumbsStrip.hidden = false;
+        const variantUrls = matched?.images ?? [];
+        const urls = [...genericThumbUrls, ...variantUrls];
+        if (thumbsStrip) {
+            thumbsStrip.replaceChildren();
+            urls.forEach((url, index) => {
+                const link = document.createElement('a');
+                link.href = url;
+                if (index === 0) link.setAttribute('aria-current', 'true');
+                link.setAttribute('aria-label', `Ansicht ${index + 1} von ${urls.length} anzeigen`);
+                const img = document.createElement('img');
+                img.src = url;
+                img.alt = '';
+                img.loading = 'lazy';
+                link.appendChild(img);
+                thumbsStrip.appendChild(link);
+            });
+            thumbsStrip.hidden = urls.length <= 1;
         }
+        productPhoto.src = variantUrls[0] ?? defaultPhotoSrc ?? '';
     }
 
     function updateSelection() {
@@ -181,7 +201,7 @@ if (form) {
         if (previewName) previewName.hidden = !needsPersonalization;
         if (needsPersonalization) updateTrikotPreview();
 
-        updateVariantImage(matched);
+        updateGallery(matched);
     }
     form.addEventListener('change', updateSelection);
     window.addEventListener('pageshow', updateSelection);

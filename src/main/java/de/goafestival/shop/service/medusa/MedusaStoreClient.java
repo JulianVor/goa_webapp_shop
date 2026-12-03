@@ -109,7 +109,7 @@ public class MedusaStoreClient {
                         // but not its parent option's title - needed to tell e.g. "Größe" and
                         // "Ausführung" values apart for the two-option variant picker.
                         // variants.images/variants.thumbnail: a variant's own media, distinct
-                        // from the product's general gallery (see Variant.imageForDisplay()) -
+                        // from the product's general gallery (see Variant.imageUrls()) -
                         // not in the Store API's default field set, but also not on its
                         // disallowed-fields list (verified against its query-config/disallow
                         // list source), so the usual "+" syntax reaches it.

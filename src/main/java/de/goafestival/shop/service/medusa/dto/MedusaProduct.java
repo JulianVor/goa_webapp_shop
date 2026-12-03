@@ -6,11 +6,13 @@ import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record MedusaProduct(
@@ -60,6 +62,30 @@ public record MedusaProduct(
     }
 
     /**
+     * This product's gallery images that AREN'T assigned as some specific variant's own image
+     * (see Variant.imageUrls()) - i.e. the ones that should always show regardless of which
+     * variant is selected (e.g. a Trikot's front view, or a generic "so the back looks like
+     * this" shot), as opposed to a variant-specific image (e.g. that exact Größe/Ausführung's
+     * own back print) which should only show while that variant is selected - see
+     * product-detail.html/shop.js's updateGallery(). A product where no variant has its own
+     * image at all (the common case) keeps its full, unfiltered image list here - zero
+     * behavior change for every product that doesn't set this up in Medusa.
+     */
+    public List<Image> genericImages() {
+        if (images == null) {
+            return List.of();
+        }
+        if (variants == null) {
+            return images;
+        }
+        Set<String> variantUrls = new HashSet<>();
+        for (Variant variant : variants) {
+            variantUrls.addAll(variant.imageUrls());
+        }
+        return images.stream().filter(image -> !variantUrls.contains(image.url())).toList();
+    }
+
+    /**
      * Distinct values this product's variants use for one option, in first-seen order
      * (e.g. "Größe" -&gt; ["S","M","L","XL"]) - used to render one choice-group per option
      * when a product has more than one (see product-detail.html's two-option branch). A
@@ -103,16 +129,24 @@ public record MedusaProduct(
                            String thumbnail, List<Image> images) {
 
         /**
-         * A variant can have its own image(s) in Medusa (Admin: open the variant, "Media"
-         * section) distinct from the product's general gallery - e.g. each Trikot Größe ×
-         * Ausführung combination shows its own back print. Same thumbnail-first-then-first-
-         * image convention as MedusaProduct.imageForCard(). Null if this variant has none, in
-         * which case the storefront falls back to the product's own gallery image instead (see
-         * shop.js) - zero behavior change for every product that doesn't set this up.
+         * This variant's own image(s), as plain URLs (Admin: open the variant, "Media" section)
+         * distinct from the product's general gallery (see MedusaProduct.genericImages()) -
+         * e.g. each Trikot Größe × Ausführung combination can show its own back print. Empty if
+         * this variant has none, in which case the storefront just shows the product's own
+         * gallery images instead (see shop.js updateGallery()) - zero behavior change for every
+         * product that doesn't set this up. Thumbnail first (if set), then the rest, de-duplicated.
          */
-        public String imageForDisplay() {
-            if (thumbnail != null && !thumbnail.isBlank()) return thumbnail;
-            return images == null || images.isEmpty() ? null : images.get(0).url();
+        public List<String> imageUrls() {
+            LinkedHashSet<String> urls = new LinkedHashSet<>();
+            if (thumbnail != null && !thumbnail.isBlank()) {
+                urls.add(thumbnail);
+            }
+            if (images != null) {
+                for (Image image : images) {
+                    urls.add(image.url());
+                }
+            }
+            return List.copyOf(urls);
         }
 
         /** option is which product Option (e.g. "Größe") this value belongs to - needed to tell

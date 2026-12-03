@@ -64,16 +64,40 @@ class MedusaProductTest {
     }
 
     @Test
-    void imageForDisplayPrefersThumbnailThenFirstImageThenNull() {
+    void imageUrlsPutsThumbnailFirstThenImagesDeduplicated() {
         var withThumbnail = new MedusaProduct.Variant("v1", "M", null, null, null, null, List.of(),
-                "https://example.com/thumb.png", List.of(new MedusaProduct.Image("https://example.com/other.png")));
+                "https://example.com/thumb.png", List.of(new MedusaProduct.Image("https://example.com/thumb.png"),
+                        new MedusaProduct.Image("https://example.com/other.png")));
         var withOnlyImages = new MedusaProduct.Variant("v2", "M", null, null, null, null, List.of(),
                 null, List.of(new MedusaProduct.Image("https://example.com/first.png")));
         var withNeither = new MedusaProduct.Variant("v3", "M", null, null, null, null, List.of(), null, List.of());
 
-        assertEquals("https://example.com/thumb.png", withThumbnail.imageForDisplay());
-        assertEquals("https://example.com/first.png", withOnlyImages.imageForDisplay());
-        assertNull(withNeither.imageForDisplay());
+        assertEquals(List.of("https://example.com/thumb.png", "https://example.com/other.png"), withThumbnail.imageUrls());
+        assertEquals(List.of("https://example.com/first.png"), withOnlyImages.imageUrls());
+        assertEquals(List.of(), withNeither.imageUrls());
+    }
+
+    @Test
+    void genericImagesExcludesUrlsClaimedByAnyVariantsOwnImages() {
+        var front = new MedusaProduct.Image("https://example.com/front.png");
+        var backSample = new MedusaProduct.Image("https://example.com/back-sample.png");
+        var variantBackUrl = new MedusaProduct.Image("https://example.com/variant-back.png");
+        var variantBack = new MedusaProduct.Variant("v1", "M", null, null, null, null, List.of(), null,
+                List.of(variantBackUrl));
+        var product = new MedusaProduct("trikot", "Trikot", null, null, null,
+                List.of(front, backSample, variantBackUrl), List.of(variantBack), List.of(), null);
+
+        assertEquals(List.of(front, backSample), product.genericImages());
+    }
+
+    @Test
+    void genericImagesKeepsFullListWhenNoVariantHasItsOwnImage() {
+        var noOwnImages = shirt(size("S", "10", 2, false), size("M", "10", 2, false));
+        var front = new MedusaProduct.Image("https://example.com/front.png");
+        var withImages = new MedusaProduct("shirt", "Shirt", null, null, null, List.of(front),
+                noOwnImages.variants(), List.of(), null);
+
+        assertEquals(List.of(front), withImages.genericImages());
     }
 
     private MedusaProduct.Variant variantWithOption(String optionValue) {
