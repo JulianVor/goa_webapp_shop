@@ -123,9 +123,9 @@ class MedusaProductTest {
     }
 
     @Test
-    void valuesForOptionCollectsDistinctValuesInFirstSeenOrder() {
-        MedusaProduct.Option groesse = new MedusaProduct.Option("Größe");
-        MedusaProduct.Option ausfuehrung = new MedusaProduct.Option("Ausführung");
+    void valuesForOptionFallsBackToFirstSeenOrderWithoutAdminRanks() {
+        MedusaProduct.Option groesse = new MedusaProduct.Option("Größe", null);
+        MedusaProduct.Option ausfuehrung = new MedusaProduct.Option("Ausführung", null);
         MedusaProduct.Variant v1 = twoOptionVariant("v1", groesse, "M", ausfuehrung, "Spezial Flock");
         MedusaProduct.Variant v2 = twoOptionVariant("v2", groesse, "L", ausfuehrung, "Spezial Flock");
         MedusaProduct.Variant v3 = twoOptionVariant("v3", groesse, "M", ausfuehrung, "Personalisierte Nummer / Name");
@@ -137,9 +137,33 @@ class MedusaProductTest {
     }
 
     @Test
+    void valuesForOptionOrdersByTheAdminsOwnRankNotVariantEncounterOrder() {
+        // Variants are encountered in "L, S, M" order, but the admin's drag-to-reorder rank
+        // (Products -> Options) says S < M < L - the storefront must follow the rank, not
+        // whichever order happens to come back from Medusa for the variants themselves.
+        MedusaProduct.Option groesse = new MedusaProduct.Option("Größe", List.of(
+                new MedusaProduct.Option.Value("S", 0),
+                new MedusaProduct.Option.Value("M", 1),
+                new MedusaProduct.Option.Value("L", 2),
+                new MedusaProduct.Option.Value("XL", 3)));
+        MedusaProduct.Variant vL = variantWithSizeOption(groesse, "L");
+        MedusaProduct.Variant vS = variantWithSizeOption(groesse, "S");
+        MedusaProduct.Variant vM = variantWithSizeOption(groesse, "M");
+        var product = new MedusaProduct("shirt", "Shirt", null, null, null, List.of(),
+                List.of(vL, vS, vM), List.of(groesse), null);
+
+        assertEquals(List.of("S", "M", "L"), product.valuesForOption("Größe"));
+    }
+
+    private MedusaProduct.Variant variantWithSizeOption(MedusaProduct.Option option, String value) {
+        return new MedusaProduct.Variant(value, value, null, null, null, null,
+                List.of(new MedusaProduct.Variant.OptionValue(value, option)), null, List.of());
+    }
+
+    @Test
     void optionValuesByTitleKeysEachValueByItsOwnOption() {
-        MedusaProduct.Option groesse = new MedusaProduct.Option("Größe");
-        MedusaProduct.Option ausfuehrung = new MedusaProduct.Option("Ausführung");
+        MedusaProduct.Option groesse = new MedusaProduct.Option("Größe", null);
+        MedusaProduct.Option ausfuehrung = new MedusaProduct.Option("Ausführung", null);
         MedusaProduct.Variant variant = twoOptionVariant("v1", groesse, "M", ausfuehrung, "Spezial Flock");
 
         assertEquals(Map.of("Größe", "M", "Ausführung", "Spezial Flock"), variant.optionValuesByTitle());

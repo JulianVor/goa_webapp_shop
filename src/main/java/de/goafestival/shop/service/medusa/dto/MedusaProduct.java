@@ -6,6 +6,7 @@ import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -34,7 +35,17 @@ public record MedusaProduct(
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record Option(String title) {
+    public record Option(String title, List<Value> values) {
+
+        /**
+         * One of this option's possible values, as configured product-wide in the Medusa Admin
+         * (Products → Options) - NOT scoped to what a specific variant actually uses, that's
+         * MedusaProduct.valuesForOption()'s job. rank is the admin's own drag-to-reorder order
+         * (e.g. S/M/L/XL/2XL/3XL) - null for values created before Medusa 2.16.0 added it.
+         */
+        @JsonIgnoreProperties(ignoreUnknown = true)
+        public record Value(String value, Integer rank) {
+        }
     }
 
     public String imageForCard() {
@@ -87,11 +98,15 @@ public record MedusaProduct(
     }
 
     /**
-     * Distinct values this product's variants use for one option, in first-seen order
-     * (e.g. "Größe" -&gt; ["S","M","L","XL"]) - used to render one choice-group per option
-     * when a product has more than one (see product-detail.html's two-option branch). A
-     * product with only one option keeps the existing flat per-variant choice list instead,
-     * since that's unambiguous already and has no combination to resolve.
+     * Distinct values this product's variants use for one option, ordered the same way the
+     * Medusa Admin's own "Options" page orders them (Größe → S/M/L/XL/2XL/3XL's drag-to-reorder
+     * rank, see Option.Value) rather than whatever order variants happen to be returned in -
+     * used to render one choice-group per option when a product has more than one (see
+     * product-detail.html's two-option branch). A product with only one option keeps the
+     * existing flat per-variant choice list instead, since that's unambiguous already and has
+     * no combination to resolve. Still only the values actually used by some variant of THIS
+     * product (e.g. a "3XL" defined on the option but never turned into a variant here stays
+     * hidden) - rankByValue(optionTitle) only supplies the sort order, not the value set.
      */
     public List<String> valuesForOption(String optionTitle) {
         if (variants == null) {
@@ -108,7 +123,27 @@ public record MedusaProduct(
                 }
             }
         }
-        return List.copyOf(values);
+        Map<String, Integer> rankByValue = rankByValue(optionTitle);
+        return values.stream()
+                .sorted(Comparator.comparing(value -> rankByValue.getOrDefault(value, Integer.MAX_VALUE)))
+                .toList();
+    }
+
+    /** rank (Medusa Admin's drag-to-reorder order) by value, for the one option named optionTitle. */
+    private Map<String, Integer> rankByValue(String optionTitle) {
+        if (options == null) {
+            return Map.of();
+        }
+        for (Option option : options) {
+            if (optionTitle.equals(option.title()) && option.values() != null) {
+                Map<String, Integer> byValue = new LinkedHashMap<>();
+                for (Option.Value value : option.values()) {
+                    byValue.put(value.value(), value.rank() != null ? value.rank() : Integer.MAX_VALUE);
+                }
+                return byValue;
+            }
+        }
+        return Map.of();
     }
 
     public boolean isSoldOut() {
