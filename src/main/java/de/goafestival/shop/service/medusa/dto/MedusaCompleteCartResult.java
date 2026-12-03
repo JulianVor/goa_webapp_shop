@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 
 /**
  * POST /store/carts/:id/complete answers HTTP 200 for both outcomes - a successful order
@@ -27,12 +28,25 @@ public record MedusaCompleteCartResult(String type, MedusaCart cart, Order order
     /** A single order line - same title/variant_title convention as MedusaCart.LineItem. */
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record OrderItem(String title, String variant_title, BigDecimal quantity, BigDecimal unit_price,
-                             BigDecimal total) {
+                             BigDecimal total, Map<String, Object> metadata) {
 
         public boolean hasDisplayVariantTitle() {
             return variant_title != null
                     && !variant_title.equals("Default option value")
                     && !variant_title.equals("Default variant");
+        }
+
+        /** Same Rückennummer/Name convention as MedusaCart.LineItem.personalizationLabel(). */
+        public String personalizationLabel() {
+            if (metadata == null) {
+                return null;
+            }
+            Object number = metadata.get("rueckennummer");
+            Object name = metadata.get("rueckenname");
+            if (number == null && name == null) {
+                return null;
+            }
+            return "Nr. " + (number != null ? number : "?") + " – " + (name != null ? name : "?");
         }
     }
 

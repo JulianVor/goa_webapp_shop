@@ -35,7 +35,8 @@ public record MedusaCart(
             String variant_title,
             int quantity,
             BigDecimal unit_price,
-            Product product) {
+            Product product,
+            Map<String, Object> metadata) {
 
         /**
          * Medusa's line item "subtotal" is a computed field that's only included in the
@@ -44,6 +45,22 @@ public record MedusaCart(
          */
         public BigDecimal subtotal() {
             return unit_price == null ? BigDecimal.ZERO : unit_price.multiply(BigDecimal.valueOf(quantity));
+        }
+
+        /**
+         * A Trikot's Rückennummer/Name (see MedusaProduct.Variant.needsPersonalization() and
+         * StorefrontController.addToCart) - null for a line item with no such metadata.
+         */
+        public String personalizationLabel() {
+            if (metadata == null) {
+                return null;
+            }
+            Object number = metadata.get("rueckennummer");
+            Object name = metadata.get("rueckenname");
+            if (number == null && name == null) {
+                return null;
+            }
+            return "Nr. " + (number != null ? number : "?") + " – " + (name != null ? name : "?");
         }
 
         /**

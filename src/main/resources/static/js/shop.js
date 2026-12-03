@@ -46,6 +46,15 @@ if (form) {
                 sku.hidden = sku.dataset.skuFor !== selected?.value;
             }
         }
+        // e.g. a Trikot's "Personalisierte Nummer / Name" variant - see
+        // MedusaProduct.Variant.needsPersonalization(). The fields themselves have no
+        // "required" attribute of their own: a hidden fieldset's descendants are already
+        // excluded from form validation, and the server re-checks this regardless (see
+        // StorefrontController.addToCart) rather than trusting this toggle alone.
+        const personalization = document.getElementById('personalization-fields');
+        if (personalization) {
+            personalization.hidden = selected?.dataset.needsPersonalization !== 'true';
+        }
     }
     form.addEventListener('change', showVariantPrice);
     window.addEventListener('pageshow', showVariantPrice);

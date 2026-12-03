@@ -22,6 +22,7 @@
                 <div class="line-info">
                     <strong th:text="${item.title()}">Produktname</strong>
                     <span th:if="${item.variant_title() != null and item.variant_title() != 'Default option value' and item.variant_title() != 'Default variant'}" th:text="${item.variant_title()}"></span>
+                    <span th:if="${item.personalizationLabel() != null}" th:text="${item.personalizationLabel()}"></span>
                     <span th:if="${product != null and product.isPickupOnly()}">Nur Festivalabholung</span>
                 </div>
                 <strong class="line-price"><th:block th:replace="~{fragments/price :: amount(${item.subtotal()}, ${cart.currency_code()})}"/></strong>

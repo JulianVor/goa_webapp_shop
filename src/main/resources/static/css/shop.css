@@ -69,6 +69,12 @@ h2 { font-size: clamp(1.65rem, 2.7vw, 2.25rem); }
 }
 .card-media { aspect-ratio: 5 / 4; }
 .card-media img, .detail-media img, .line-photo img { width: 100%; height: 100%; object-fit: contain; }
+/* Second product image fades in on hover/focus, stacked on top of the first via absolute
+   positioning - .card-media is already position: relative (see above). */
+.card-media-img-hover {
+    position: absolute; inset: 0; opacity: 0; transition: opacity .2s ease;
+}
+.product-card:hover .card-media-img-hover, .product-card:focus-visible .card-media-img-hover { opacity: 1; }
 .badges { position: absolute; top: .75rem; left: .75rem; right: .75rem; display: flex; flex-wrap: wrap; gap: .4rem; }
 .badge { background: var(--color-heading); color: var(--shop-panel); padding: .2rem .58rem; border-radius: .25rem; font-weight: 700; font-size: .875rem; }
 .badge.sale { background: var(--shop-panel); color: var(--shop-text); }
@@ -107,6 +113,12 @@ h2 { font-size: clamp(1.65rem, 2.7vw, 2.25rem); }
 .choice input:checked + span { color: var(--shop-panel); background: var(--color-heading); border-color: var(--color-heading); }
 .choice input:disabled + span { border-style: dashed; cursor: default; }
 .choice input:disabled + span strong { text-decoration: line-through; }
+.personalization-fields label { display: block; margin-bottom: .7rem; font-weight: 700; }
+.personalization-fields input {
+    display: block; width: 100%; min-height: 44px; margin-top: .3rem; font-weight: 400;
+    padding: .5rem .7rem; border: 0; border-radius: .3rem; box-sizing: border-box;
+    font: inherit; color: #211822; background: #fffaf3;
+}
 .description { white-space: pre-line; }
 .empty-state { padding: 1.25rem; }
 .cart-panel .empty-state, .reading-panel .empty-state { padding: 0; }

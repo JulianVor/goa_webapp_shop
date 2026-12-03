@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -169,10 +170,23 @@ public class MedusaStoreClient {
                 .cart();
     }
 
-    public MedusaCart addLineItem(String cartId, String variantId, int quantity) {
+    /**
+     * metadata is e.g. a Trikot's Rückennummer/Name (see MedusaProduct.Variant.needsPersonalization())
+     * - null/empty just omits the field. Medusa only merges this into an existing line item with
+     * the exact same variant AND metadata (verified against its own getLineItemActionsStep); two
+     * personalized items of the same variant with different metadata always stay separate line
+     * items, each keeping its own Rückennummer/Name.
+     */
+    public MedusaCart addLineItem(String cartId, String variantId, int quantity, Map<String, Object> metadata) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("variant_id", variantId);
+        body.put("quantity", quantity);
+        if (metadata != null && !metadata.isEmpty()) {
+            body.put("metadata", metadata);
+        }
         return restClient.post()
                 .uri("/store/carts/{id}/line-items", cartId)
-                .body(Map.of("variant_id", variantId, "quantity", quantity))
+                .body(body)
                 .retrieve()
                 .body(CartResponse.class)
                 .cart();

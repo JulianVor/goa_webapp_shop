@@ -33,6 +33,22 @@ class MedusaProductTest {
 
     private MedusaProduct.Variant size(String title, String amount, int quantity, boolean backorders) {
         var price = new MedusaProduct.CalculatedPrice(new BigDecimal(amount), null, false, "eur");
-        return new MedusaProduct.Variant(title, title, null, price, quantity, backorders);
+        return new MedusaProduct.Variant(title, title, null, price, quantity, backorders, List.of());
+    }
+
+    @Test
+    void onlyTheExactPersonalizationOptionValueTriggersPersonalization() {
+        var personalized = variantWithOption("Personalisierte Nummer / Name");
+        var specialFlock = variantWithOption("Spezial Flock");
+        var plain = new MedusaProduct.Variant("v3", "M", null, null, null, null, List.of());
+
+        assertTrue(personalized.needsPersonalization());
+        assertFalse(specialFlock.needsPersonalization());
+        assertFalse(plain.needsPersonalization());
+    }
+
+    private MedusaProduct.Variant variantWithOption(String optionValue) {
+        return new MedusaProduct.Variant("v", "M / " + optionValue, null, null, null, null,
+                List.of(new MedusaProduct.Variant.OptionValue(optionValue)));
     }
 }

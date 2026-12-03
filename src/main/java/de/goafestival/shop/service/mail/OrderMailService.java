@@ -259,7 +259,7 @@ public class OrderMailService {
 
     private static MedusaCompleteCartResult.Order sampleOrder() {
         MedusaCompleteCartResult.OrderItem item = new MedusaCompleteCartResult.OrderItem(
-                "Festival-Shirt", "M", BigDecimal.ONE, new BigDecimal("15.00"), new BigDecimal("15.00"));
+                "Festival-Shirt", "M", BigDecimal.ONE, new BigDecimal("15.00"), new BigDecimal("15.00"), null);
         return new MedusaCompleteCartResult.Order("order_preview", 1001L, "preview@example.com",
                 new BigDecimal("19.99"), new BigDecimal("4.99"), "eur", List.of(item));
     }

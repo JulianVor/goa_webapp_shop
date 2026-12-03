@@ -65,6 +65,22 @@ class AdminExportControllerTest {
     }
 
     @Test
+    void keepsPersonalizedItemsSeparateInsteadOfFoldingThemIntoTheSizeCount() throws Exception {
+        when(medusaAdminClient.isEnabled()).thenReturn(true);
+        when(medusaAdminClient.listAllOrders()).thenReturn(List.of(
+                order("order_10", 10L, "Nina", "Beispiel", "nina@example.com", List.of(
+                        item("li_1", "Trikot", "M", 1, 0, true, Map.of("rueckennummer", "10", "rueckenname", "Mustermann")),
+                        item("li_2", "Trikot", "M", 1, 0, true, Map.of("rueckennummer", "7", "rueckenname", "Beispiel")),
+                        item("li_3", "Trikot", "L", 2, 0, true)))));  // plain, no personalization -> still aggregated
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        controller.abholungCsv(response);
+
+        String csv = response.getContentAsString(StandardCharsets.UTF_8);
+        assertTrue(csv.contains("2x L, 1x M (Nr. 10 – Mustermann), 1x M (Nr. 7 – Beispiel)"), csv);
+    }
+
+    @Test
     void quotesFieldsThatContainTheDelimiter() throws Exception {
         when(medusaAdminClient.isEnabled()).thenReturn(true);
         when(medusaAdminClient.listAllOrders()).thenReturn(List.of(
@@ -188,8 +204,13 @@ class AdminExportControllerTest {
 
     private static MedusaAdminOrder.Item item(String id, String productTitle, String variantTitle, int quantity,
                                                int fulfilledQuantity, boolean pickupOnly) {
+        return item(id, productTitle, variantTitle, quantity, fulfilledQuantity, pickupOnly, null);
+    }
+
+    private static MedusaAdminOrder.Item item(String id, String productTitle, String variantTitle, int quantity,
+                                               int fulfilledQuantity, boolean pickupOnly, Map<String, Object> metadata) {
         MedusaAdminOrder.Item.Product product = new MedusaAdminOrder.Item.Product(Map.of("pickup_only", pickupOnly));
         MedusaAdminOrder.Item.Detail detail = new MedusaAdminOrder.Item.Detail(fulfilledQuantity);
-        return new MedusaAdminOrder.Item(id, productTitle, variantTitle, quantity, detail, product);
+        return new MedusaAdminOrder.Item(id, productTitle, variantTitle, quantity, detail, product, metadata);
     }
 }

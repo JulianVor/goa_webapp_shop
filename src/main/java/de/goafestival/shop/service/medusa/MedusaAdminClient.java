@@ -57,7 +57,8 @@ public class MedusaAdminClient {
                             .queryParam("order", "id")
                             .queryParam("fields", "id,display_id,email,status,shipping_address.first_name,"
                                     + "shipping_address.last_name,items.id,items.product_title,items.variant_title,"
-                                    + "items.quantity,items.detail.fulfilled_quantity,items.product.metadata")
+                                    + "items.quantity,items.detail.fulfilled_quantity,items.product.metadata,"
+                                    + "items.metadata")
                             .build())
                     .retrieve()
                     .body(OrdersResponse.class)

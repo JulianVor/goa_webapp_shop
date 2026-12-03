@@ -23,10 +23,28 @@ public record MedusaAdminOrder(String id, Long display_id, String email, String 
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record Item(String id, String product_title, String variant_title, Integer quantity, Detail detail, Product product) {
+    public record Item(String id, String product_title, String variant_title, Integer quantity, Detail detail,
+                        Product product, Map<String, Object> metadata) {
 
         @JsonIgnoreProperties(ignoreUnknown = true)
         public record Detail(Integer fulfilled_quantity) {
+        }
+
+        /**
+         * A Trikot's Rückennummer/Name (see MedusaProduct.Variant.needsPersonalization() and
+         * StorefrontController.addToCart) - null for a line item with no such metadata. Same
+         * convention/format as MedusaCart.LineItem.personalizationLabel().
+         */
+        public String personalizationLabel() {
+            if (metadata == null) {
+                return null;
+            }
+            Object number = metadata.get("rueckennummer");
+            Object name = metadata.get("rueckenname");
+            if (number == null && name == null) {
+                return null;
+            }
+            return "Nr. " + (number != null ? number : "?") + " – " + (name != null ? name : "?");
         }
 
         @JsonIgnoreProperties(ignoreUnknown = true)

@@ -10,9 +10,10 @@
     <div th:unless="${#lists.isEmpty(products)}" class="product-grid"
          th:classappend="${#lists.size(products) <= 2 or #lists.size(products) == 4} ? 'grid-pair'">
         <a class="product-card shop-panel" th:each="product : ${products}" th:href="@{'/produkte/' + ${product.id()}}"
-           th:with="price=${priceDisplays.get(product.id())}, image=${product.imageForCard()}">
+           th:with="price=${priceDisplays.get(product.id())}, image=${product.imageForCard()}, secondImage=${product.secondImageForCard()}">
             <div class="card-media">
-                <img th:if="${image}" th:src="${image}" alt=""/>
+                <img th:if="${image}" th:src="${image}" alt="" th:class="${secondImage} ? 'card-media-img-primary'"/>
+                <img th:if="${secondImage}" th:src="${secondImage}" alt="" loading="lazy" class="card-media-img-hover"/>
                 <span class="image-missing" th:unless="${image}">Produktbild folgt</span>
                 <div class="badges">
                     <span class="badge" th:if="${product.isSoldOut()}">Ausverkauft</span>

@@ -72,6 +72,51 @@ dessen README). Ein direkter API-Call gegen Medusas Store-API am Storefront vorb
 die Deadline nicht kennen - für die Shop-Größe ein akzeptiertes Restrisiko, keine
 Serverseitige Hard-Sperre in Medusa.
 
+## Personalisierte Artikel (z.B. Trikot mit Rückennummer/Name)
+
+Für einen Artikel mit einer "Ausführung"-Auswahl wie bei einem Trikot - Standard/Spezial
+Flock vs. individuell mit Rückennummer und Name - gilt eine bewusste Aufteilung:
+
+- **Die Auswahl selbst** (Dropdown "Personalisierte Nummer / Name" vs. "Spezial Flock")
+  ist eine ganz normale Medusa-**Product Option**, genau wie "Größe" - keine Sonderlogik,
+  kein Custom-Code in Medusa nötig:
+  1. Im Medusa Admin am Produkt (z.B. "Trikot") eine zweite Option anlegen, z.B. mit dem
+     Titel "Ausführung", und als Werte **exakt** `Personalisierte Nummer / Name` und
+     `Spezial Flock` eintragen (Groß-/Kleinschreibung ist beim ersten Wert egal, der Text
+     selbst muss aber stimmen - siehe `MedusaProduct.PERSONALIZATION_OPTION_VALUE`).
+  2. Medusa erzeugt daraus automatisch die Varianten-Matrix (Größe × Ausführung) - jede
+     Variante bekommt ihren eigenen Preis, z.B. Personalisierung/Spezial-Flock 5 € teurer
+     als die Standard-Variante, falls gewünscht. Ganz normale Medusa-Variantenpflege,
+     nichts Besonderes zu beachten.
+- **Die Rückennummer und der Name selbst** sind dagegen **keine** Medusa-Variante (dafür
+  gäbe es unendlich viele Kombinationen) und werden **nirgends in Medusa eingepflegt**.
+  Stattdessen fragt die Produktseite diese beiden Felder direkt beim Kunden ab, sobald er
+  eine Variante mit dem Options-Wert `Personalisierte Nummer / Name` auswählt (siehe
+  `MedusaProduct.Variant.needsPersonalization()`), und schickt sie beim "In den
+  Warenkorb" als Line-Item-**Metadata** mit (`rueckennummer`/`rueckenname`) - serverseitig
+  nochmal geprüft (`StorefrontController.addToCart`), nicht nur im Browser per JavaScript.
+  Diese Metadata wandert unverändert von Cart-Item zu Order-Item durch (Medusas eigene
+  `completeCartWorkflow`) und erscheint:
+  - im Warenkorb des Kunden (`cart.html`) und in der Bestellbestätigungsmail, zur eigenen
+    Kontrolle vor/nach dem Kauf,
+  - auf der **Vorbestellungen**-Seite (`/admin/vorbestellungen`) für die Person, die das
+    Trikot flockt - dort bleibt ein personalisiertes Teil immer eine eigene Zeile/einen
+    eigenen Eintrag (z.B. "1x M (Nr. 10 – Mustermann)"), auch wenn ein zweites Teil
+    zufällig dieselbe Größe hat; nur unpersonalisierte Teile werden weiter zu "2x M" o.ä.
+    zusammengefasst.
+
+  Medusa selbst merged zwei Warenkorb-Positionen nur dann zu einer Zeile mit addierter
+  Menge, wenn Variante UND Metadata exakt übereinstimmen (verifiziert gegen
+  `getLineItemActionsStep`) - zwei Trikots gleicher Größe mit unterschiedlichem Namen
+  bleiben deshalb automatisch zwei getrennte Positionen.
+
+## Zweites Produktbild beim Hover
+
+Hat ein Produkt mindestens zwei Bilder, zeigt die Produktübersicht (`/`) beim
+Hover/Fokus über die Karte das zweite Bild an (reines CSS, kein JavaScript - siehe
+`.card-media-img-hover` in `shop.css` und `MedusaProduct.secondImageForCard()`). Die
+Reihenfolge der Bilder im Medusa Admin (Produkt → Media) bestimmt, welches Bild das ist.
+
 ## Styles von goa_webapp
 
 Zwei getrennte Mechanismen, je nachdem wie oft sich die Sache ändert:

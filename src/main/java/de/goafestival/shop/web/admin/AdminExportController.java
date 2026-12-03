@@ -21,7 +21,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 /**
  * "Vorbestellungen" (preorder/pickup worklist): which items are still owed to a customer at the
@@ -113,11 +112,15 @@ public class AdminExportController {
     /**
      * One row per order that still has outstanding pickup items - not per item, so an order with
      * e.g. two M and three XL shirts becomes a single row with "2x M, 3x XL" rather than two or
-     * five separate ones. An order drops off this list on its own once all its pickup items are
-     * marked fulfilled in Medusa - either via the "Als fertig markieren" button here or directly
-     * in the Medusa Admin, both end up at the same Medusa state - and a canceled order is
-     * excluded too (nothing to hand over for it). Shared by both the HTML page and the CSV
-     * export so the two can never silently drift apart on what counts as "outstanding".
+     * five separate ones. Personalized items (e.g. a Trikot's Rückennummer/Name - see
+     * MedusaAdminOrder.Item.personalizationLabel()) are deliberately NOT folded into that size
+     * count: two "M" shirts for two different names are two different shirts to flock, so each
+     * keeps its own entry like "1x M (Nr. 10 – Mustermann)" instead of silently becoming "2x M".
+     * An order drops off this list on its own once all its pickup items are marked fulfilled in
+     * Medusa - either via the "Als fertig markieren" button here or directly in the Medusa
+     * Admin, both end up at the same Medusa state - and a canceled order is excluded too
+     * (nothing to hand over for it). Shared by both the HTML page and the CSV export so the two
+     * can never silently drift apart on what counts as "outstanding".
      */
     private List<PickupRow> outstandingPickupRows() {
         List<PickupRow> rows = new ArrayList<>();
@@ -131,15 +134,23 @@ public class AdminExportController {
             }
             Set<String> products = new LinkedHashSet<>();
             Map<String, Integer> outstandingBySize = new LinkedHashMap<>();
+            List<String> personalizedEntries = new ArrayList<>();
             for (MedusaAdminOrder.Item item : outstanding) {
                 products.add(item.product_title());
-                outstandingBySize.merge(item.variant_title(), item.outstandingQuantity(), Integer::sum);
+                String personalization = item.personalizationLabel();
+                if (personalization != null) {
+                    personalizedEntries.add(item.outstandingQuantity() + "x " + item.variant_title()
+                            + " (" + personalization + ")");
+                } else {
+                    outstandingBySize.merge(item.variant_title(), item.outstandingQuantity(), Integer::sum);
+                }
             }
-            String groessen = outstandingBySize.entrySet().stream()
+            List<String> entries = new ArrayList<>(outstandingBySize.entrySet().stream()
                     .map(entry -> entry.getValue() + "x " + entry.getKey())
-                    .collect(Collectors.joining(", "));
+                    .toList());
+            entries.addAll(personalizedEntries);
             rows.add(new PickupRow(order.id(), order.display_id(), order.customerName(),
-                    String.join(", ", products), groessen));
+                    String.join(", ", products), String.join(", ", entries)));
         }
         return rows;
     }

@@ -38,6 +38,11 @@ public record MedusaProduct(
         return images == null || images.isEmpty() ? null : images.get(0).url();
     }
 
+    /** The product's second gallery image, shown on hover over its card - null if it has none. */
+    public String secondImageForCard() {
+        return images != null && images.size() > 1 ? images.get(1).url() : null;
+    }
+
     public String variantLabel() {
         return options != null && options.size() == 1 && options.get(0).title() != null
                 ? options.get(0).title() : "Variante";
@@ -47,9 +52,33 @@ public record MedusaProduct(
         return variants != null && !variants.isEmpty() && variants.stream().allMatch(Variant::isSoldOut);
     }
 
+    /**
+     * The exact option value an admin must set in the Medusa Admin (on a product's "Ausführung"
+     * option, or whatever it's named) for a variant to be treated as needing personalization -
+     * see Variant.needsPersonalization(). Matched case-insensitively, but otherwise literal -
+     * same deliberate "admin types this exact convention into Medusa" pattern as e.g. the
+     * "pickup_only"/"preorder" product metadata flags.
+     */
+    public static final String PERSONALIZATION_OPTION_VALUE = "Personalisierte Nummer / Name";
+
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Variant(String id, String title, String sku, CalculatedPrice calculated_price,
-                           Integer inventory_quantity, Boolean allow_backorder) {
+                           Integer inventory_quantity, Boolean allow_backorder, List<OptionValue> options) {
+
+        @JsonIgnoreProperties(ignoreUnknown = true)
+        public record OptionValue(String value) {
+        }
+
+        /**
+         * Whether the storefront must collect a Rückennummer/Name for this variant (e.g. a
+         * Trikot's "Personalisierte Nummer / Name" option value) before it can be added to the
+         * cart - see PERSONALIZATION_OPTION_VALUE. Deliberately not modeled as its own Medusa
+         * field: it's just whichever of a variant's option values matches that convention.
+         */
+        public boolean needsPersonalization() {
+            return options != null && options.stream()
+                    .anyMatch(value -> PERSONALIZATION_OPTION_VALUE.equalsIgnoreCase(value.value()));
+        }
 
         /**
          * Null (not zero) means "not stock-managed for this variant" (Medusa only sets this

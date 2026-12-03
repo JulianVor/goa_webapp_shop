@@ -159,11 +159,27 @@ public class StorefrontController {
     }
 
     @PostMapping("/warenkorb/hinzufuegen")
-    public String addToCart(@RequestParam String variantId,
+    public String addToCart(@RequestParam String productId,
+                             @RequestParam String variantId,
                              @RequestParam(defaultValue = "1") int quantity,
+                             @RequestParam(required = false) String rueckennummer,
+                             @RequestParam(required = false) String rueckenname,
                              @CookieValue(name = CART_COOKIE, required = false) String cartId,
                              HttpServletRequest request, HttpServletResponse response,
                              RedirectAttributes redirectAttributes) {
+        Map<String, Object> metadata = null;
+        MedusaProduct.Variant variant = findVariant(productId, variantId);
+        if (variant != null && variant.needsPersonalization()) {
+            String number = rueckennummer != null ? rueckennummer.trim() : "";
+            String name = rueckenname != null ? rueckenname.trim() : "";
+            if (number.isEmpty() || name.isEmpty()) {
+                redirectAttributes.addFlashAttribute("error",
+                        "Bitte Rückennummer und Name für die Personalisierung angeben.");
+                return "redirect:/produkte/" + productId;
+            }
+            metadata = Map.of("rueckennummer", number, "rueckenname", name);
+        }
+
         String effectiveCartId = cartId;
         if (effectiveCartId == null) {
             MedusaCart newCart = medusaStoreClient.createCart();
@@ -177,7 +193,7 @@ public class StorefrontController {
                     .build().toString());
         }
         try {
-            medusaStoreClient.addLineItem(effectiveCartId, variantId, quantity);
+            medusaStoreClient.addLineItem(effectiveCartId, variantId, quantity, metadata);
             redirectAttributes.addFlashAttribute("success", "Zum Warenkorb hinzugefügt.");
         } catch (HttpClientErrorException e) {
             // Most commonly Medusa's own stock check (confirmInventoryStep) rejecting a
@@ -187,6 +203,23 @@ public class StorefrontController {
                     "Die gewünschte Menge ist leider nicht verfügbar. Bitte wähle eine kleinere Menge.");
         }
         return "redirect:/warenkorb";
+    }
+
+    /**
+     * Null if the product/variant is gone, or has no variant matching variantId - addLineItem
+     * below fails clearly on its own in that case, same as before this lookup existed. Used to
+     * check MedusaProduct.Variant.needsPersonalization() (e.g. a Trikot's "Personalisierte
+     * Nummer / Name") server-side - the client-side toggle in shop.js is only a convenience;
+     * never trust the submitted Rückennummer/Name fields alone without this.
+     */
+    private MedusaProduct.Variant findVariant(String productId, String variantId) {
+        try {
+            MedusaProduct product = medusaStoreClient.getProduct(productId);
+            return product.variants() == null ? null : product.variants().stream()
+                    .filter(v -> variantId.equals(v.id())).findFirst().orElse(null);
+        } catch (HttpClientErrorException.NotFound e) {
+            return null;
+        }
     }
 
     @PostMapping("/warenkorb/menge")
