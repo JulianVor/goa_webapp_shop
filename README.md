@@ -193,6 +193,16 @@ Hover/Fokus über die Karte das zweite Bild an (reines CSS, kein JavaScript - si
 `.card-media-img-hover` in `shop.css` und `MedusaProduct.secondImageForCard()`). Die
 Reihenfolge der Bilder im Medusa Admin (Produkt → Media) bestimmt, welches Bild das ist.
 
+Das zweite Bild bekommt dabei bewusst `object-fit: cover` (statt `contain` wie sonst
+überall) und eine eigene Hintergrundfarbe (`#f6f4f0`, dieselbe wie `.card-media` selbst):
+ohne das schimmerte das erste Bild durch, sobald das zweite Bild transparente Ränder hat
+(z.B. weil es ein anderes Seitenverhältnis hat oder als PNG mit Alphakanal exportiert
+wurde) - mit einer absichtlich transparenten Testdatei via Playwright nachgestellt und
+verifiziert, dass an denselben Stellen jetzt die Hintergrundfarbe statt des ersten Bildes
+erscheint. Zeigt das zweite Bild das Produkt dann immer noch kleiner/mit mehr Leerraum
+als das erste, liegt das am Foto selbst (z.B. weiter herausgezoomt) - das lässt sich nur
+durch einen enger zugeschnittenen Upload im Medusa Admin beheben, nicht per CSS.
+
 ## Styles von goa_webapp
 
 Zwei getrennte Mechanismen, je nachdem wie oft sich die Sache ändert:
