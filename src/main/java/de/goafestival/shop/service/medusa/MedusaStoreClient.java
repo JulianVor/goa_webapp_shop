@@ -108,8 +108,13 @@ public class MedusaStoreClient {
                         // already includes each option value's own scalar fields (value, ...)
                         // but not its parent option's title - needed to tell e.g. "Größe" and
                         // "Ausführung" values apart for the two-option variant picker.
+                        // variants.images/variants.thumbnail: a variant's own media, distinct
+                        // from the product's general gallery (see Variant.imageForDisplay()) -
+                        // not in the Store API's default field set, but also not on its
+                        // disallowed-fields list (verified against its query-config/disallow
+                        // list source), so the usual "+" syntax reaches it.
                         .queryParam("fields", "+metadata,+variants.inventory_quantity,+variants.sku,"
-                                + "+variants.options.option.title")
+                                + "+variants.options.option.title,+variants.images,+variants.thumbnail")
                         .build(productId))
                 .retrieve()
                 .body(ProductResponse.class)

@@ -34,23 +34,36 @@ class MedusaProductTest {
 
     private MedusaProduct.Variant size(String title, String amount, int quantity, boolean backorders) {
         var price = new MedusaProduct.CalculatedPrice(new BigDecimal(amount), null, false, "eur");
-        return new MedusaProduct.Variant(title, title, null, price, quantity, backorders, List.of());
+        return new MedusaProduct.Variant(title, title, null, price, quantity, backorders, List.of(), null, List.of());
     }
 
     @Test
     void onlyTheExactPersonalizationOptionValueTriggersPersonalization() {
         var personalized = variantWithOption("Personalisierte Nummer / Name");
         var specialFlock = variantWithOption("Spezial Flock");
-        var plain = new MedusaProduct.Variant("v3", "M", null, null, null, null, List.of());
+        var plain = new MedusaProduct.Variant("v3", "M", null, null, null, null, List.of(), null, List.of());
 
         assertTrue(personalized.needsPersonalization());
         assertFalse(specialFlock.needsPersonalization());
         assertFalse(plain.needsPersonalization());
     }
 
+    @Test
+    void imageForDisplayPrefersThumbnailThenFirstImageThenNull() {
+        var withThumbnail = new MedusaProduct.Variant("v1", "M", null, null, null, null, List.of(),
+                "https://example.com/thumb.png", List.of(new MedusaProduct.Image("https://example.com/other.png")));
+        var withOnlyImages = new MedusaProduct.Variant("v2", "M", null, null, null, null, List.of(),
+                null, List.of(new MedusaProduct.Image("https://example.com/first.png")));
+        var withNeither = new MedusaProduct.Variant("v3", "M", null, null, null, null, List.of(), null, List.of());
+
+        assertEquals("https://example.com/thumb.png", withThumbnail.imageForDisplay());
+        assertEquals("https://example.com/first.png", withOnlyImages.imageForDisplay());
+        assertNull(withNeither.imageForDisplay());
+    }
+
     private MedusaProduct.Variant variantWithOption(String optionValue) {
         return new MedusaProduct.Variant("v", "M / " + optionValue, null, null, null, null,
-                List.of(new MedusaProduct.Variant.OptionValue(optionValue, null)));
+                List.of(new MedusaProduct.Variant.OptionValue(optionValue, null)), null, List.of());
     }
 
     @Test
@@ -80,6 +93,6 @@ class MedusaProductTest {
                                                      MedusaProduct.Option option2, String value2) {
         return new MedusaProduct.Variant(id, value1 + " / " + value2, null, null, null, null,
                 List.of(new MedusaProduct.Variant.OptionValue(value1, option1),
-                        new MedusaProduct.Variant.OptionValue(value2, option2)));
+                        new MedusaProduct.Variant.OptionValue(value2, option2)), null, List.of());
     }
 }

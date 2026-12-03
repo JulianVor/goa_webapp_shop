@@ -90,7 +90,21 @@ public record MedusaProduct(
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Variant(String id, String title, String sku, CalculatedPrice calculated_price,
-                           Integer inventory_quantity, Boolean allow_backorder, List<OptionValue> options) {
+                           Integer inventory_quantity, Boolean allow_backorder, List<OptionValue> options,
+                           String thumbnail, List<Image> images) {
+
+        /**
+         * A variant can have its own image(s) in Medusa (Admin: open the variant, "Media"
+         * section) distinct from the product's general gallery - e.g. each Trikot Größe ×
+         * Ausführung combination shows its own back print. Same thumbnail-first-then-first-
+         * image convention as MedusaProduct.imageForCard(). Null if this variant has none, in
+         * which case the storefront falls back to the product's own gallery image instead (see
+         * shop.js) - zero behavior change for every product that doesn't set this up.
+         */
+        public String imageForDisplay() {
+            if (thumbnail != null && !thumbnail.isBlank()) return thumbnail;
+            return images == null || images.isEmpty() ? null : images.get(0).url();
+        }
 
         /** option is which product Option (e.g. "Größe") this value belongs to - needed to tell
          * two options' values apart (see MedusaProduct.valuesForOption()/optionValuesByTitle()

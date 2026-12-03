@@ -126,17 +126,16 @@ h2 { font-size: clamp(1.65rem, 2.7vw, 2.25rem); }
     padding: .5rem .7rem; border: 0; border-radius: .3rem; box-sizing: border-box;
     font: inherit; color: #211822; background: #fffaf3;
 }
-/* Live preview of the Trikot's back print - a flat approximation for the customer to check
-   their spelling/number, not pixel-exact print artwork. Number/name positions below were
-   measured (not guessed) by diffing a real reference render against the blank template at
-   the same 1200x1200 resolution - see README "Personalisierte Artikel". */
-.trikot-preview-label { margin: 0 0 .4rem; font-weight: 700; }
-.trikot-preview-frame {
-    position: relative; container-type: inline-size;
-    width: min(100%, 320px); aspect-ratio: 1 / 1;
-    background-image: url('/img/trikot/vorlage-rueckseite.png');
-    background-size: contain; background-position: center; background-repeat: no-repeat;
-}
+/* Live Rückennummer/Name overlay (e.g. a Trikot) - rendered directly over whichever image
+   is currently shown in .detail-media (the selected variant's own image if Medusa has one
+   for it, see shop.js updateVariantImage(), otherwise this product's own gallery image) -
+   a flat approximation for the customer to check their spelling/number, not pixel-exact
+   print artwork. .detail-media is already a square (aspect-ratio: 1, see above), matching
+   the 1200x1200 Trikot back-print images this was calibrated against; a variant image with
+   a different aspect ratio would throw these percentages off. Position/size were measured
+   (not guessed) by diffing a real reference render against the blank template at that same
+   1200x1200 resolution - see README "Personalisierte Artikel". */
+.detail-media { container-type: inline-size; }
 .trikot-preview-number {
     position: absolute; top: 20.75%; left: 50%; height: 29%;
     transform: translateX(-50%); display: flex;

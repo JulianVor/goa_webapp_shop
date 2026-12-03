@@ -104,6 +104,6 @@ class PriceHistoryServiceTest {
     private static MedusaProduct.Variant variant(String id, String currentAmount) {
         MedusaProduct.CalculatedPrice price =
                 new MedusaProduct.CalculatedPrice(new BigDecimal(currentAmount), null, false, "eur");
-        return new MedusaProduct.Variant(id, id, null, price, null, false, List.of());
+        return new MedusaProduct.Variant(id, id, null, price, null, false, List.of(), null, List.of());
     }
 }

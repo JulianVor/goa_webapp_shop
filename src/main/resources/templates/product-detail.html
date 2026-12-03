@@ -12,6 +12,12 @@
             <div class="detail-media">
                 <img th:if="${cover}" id="product-photo" th:src="${cover}" th:alt="${product.title()}"/>
                 <span class="image-missing" th:unless="${cover}">Produktbild folgt</span>
+                <!-- Live Rückennummer/Name overlay (e.g. a Trikot) - positioned over whichever
+                     image is currently shown (the selected variant's own image if it has one,
+                     see shop.js updateVariantImage(), otherwise this product's own gallery
+                     image above). Only visible while the selected variant needsPersonalization(). -->
+                <div class="trikot-preview-number" id="trikot-preview-number" hidden></div>
+                <div class="trikot-preview-name" id="trikot-preview-name" hidden></div>
             </div>
             <div class="thumbs" th:if="${gallery != null and gallery.size() > 1}" aria-label="Produktansichten">
                 <a th:each="image, loop : ${gallery}" th:href="${image.url()}"
@@ -56,6 +62,11 @@
             </dl>
             <form class="purchase-form" th:unless="${#lists.isEmpty(variants)}" th:action="@{/warenkorb/hinzufuegen}" method="post">
                 <input type="hidden" name="productId" th:value="${product.id()}"/>
+                <!-- Every variant's id/stock/personalization-need/option-values/own-image, read
+                     by shop.js for: resolving the multi-option picker below, toggling the
+                     personalization fields+preview, and swapping in a variant's own image - see
+                     StorefrontController.variantDataJson(). -->
+                <script type="application/json" id="variant-data" th:utext="${variantDataJson}">[]</script>
 
                 <!-- Single option (or none): one flat, unambiguous per-variant list - e.g. just
                      Größe. A product with two options uses the picker below instead, since here
@@ -66,8 +77,7 @@
                         <div class="choices">
                             <label class="choice" th:each="variant : ${variants}">
                                 <input type="radio" name="variantId" required th:value="${variant.id()}"
-                                       th:checked="${single and !variant.isSoldOut()}" th:disabled="${variant.isSoldOut()}"
-                                       th:attr="data-needs-personalization=${variant.needsPersonalization()}"/>
+                                       th:checked="${single and !variant.isSoldOut()}" th:disabled="${variant.isSoldOut()}"/>
                                 <span class="choice-label">
                                     <strong th:text="${variant.title()}">M</strong>
                                     <small th:if="${variant.isSoldOut()}">Ausverkauft</small>
@@ -101,7 +111,6 @@
                     </fieldset>
                     <input type="hidden" name="variantId" id="resolved-variant-id"/>
                     <p id="combination-message" class="flash-error" role="alert" hidden></p>
-                    <script type="application/json" id="variant-data" th:utext="${variantDataJson}">[]</script>
                 </th:block>
 
                 <fieldset id="personalization-fields" class="personalization-fields" hidden>
@@ -112,13 +121,6 @@
                     <label>Name
                         <input type="text" name="rueckenname" maxlength="20" id="personalization-name"/>
                     </label>
-                    <div class="trikot-preview">
-                        <p class="trikot-preview-label">Vorschau</p>
-                        <div class="trikot-preview-frame">
-                            <div class="trikot-preview-number" id="trikot-preview-number"></div>
-                            <div class="trikot-preview-name" id="trikot-preview-name"></div>
-                        </div>
-                    </div>
                 </fieldset>
                 <button type="submit" class="btn buy" th:disabled="${product.isSoldOut()}"
                         th:attr="data-product-sold-out=${product.isSoldOut()}"

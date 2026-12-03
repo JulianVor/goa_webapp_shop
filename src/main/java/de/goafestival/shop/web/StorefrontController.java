@@ -128,12 +128,11 @@ public class StorefrontController {
     }
 
     /**
-     * Serialized for product-detail.html's two-option variant picker (products with more than
-     * one option, e.g. a Trikot's Größe + Ausführung) - client-side JS resolves which variant
-     * matches the customer's current selection from this instead of a server round-trip per
-     * combination. A product with only one option doesn't need this at all (its flat
-     * per-variant radio list already names the variant directly) - still produced either way
-     * since it's cheap and harmless unused.
+     * Serialized for product-detail.html/shop.js - client-side JS reads this for every product
+     * with variants (not just the two-option picker) to: resolve which variant matches the
+     * current selection without a server round-trip, know whether it needs Rückennummer/Name
+     * fields, and swap in the variant's own image if it has one (see
+     * MedusaProduct.Variant.imageForDisplay()) instead of the product's general gallery image.
      */
     private String variantDataJson(MedusaProduct product) {
         List<Map<String, Object>> entries = new ArrayList<>();
@@ -144,6 +143,7 @@ public class StorefrontController {
                 entry.put("soldOut", variant.isSoldOut());
                 entry.put("needsPersonalization", variant.needsPersonalization());
                 entry.put("options", variant.optionValuesByTitle());
+                entry.put("image", variant.imageForDisplay());
                 entries.add(entry);
             }
         }

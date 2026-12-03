@@ -124,11 +124,26 @@ Flock vs. individuell mit Rückennummer und Name - gilt eine bewusste Aufteilung
   `getLineItemActionsStep`) - zwei Trikots gleicher Größe mit unterschiedlichem Namen
   bleiben deshalb automatisch zwei getrennte Positionen.
 
-### Live-Vorschau (Trikot-Rückseite)
+### Pro-Varianten-Bild + Live-Vorschau (Trikot-Rückseite)
 
-Während der Kunde Rückennummer/Name eintippt, zeigt die Produktseite direkt eine Vorschau
-des Trikot-Rückens (`.trikot-preview` in `product-detail.html`/`shop.js`/`shop.css`) -
-reines Frontend, kein Server-Rendering, aktualisiert sich bei jedem Tastendruck:
+Jede Trikot-Variante bekommt in Medusa Admin ihr **eigenes Bild** (Variante öffnen →
+"Media") - z.B. zeigt "Spezial Flock" direkt das fertige Flock-Design, "Personalisierte
+Nummer / Name" die leere Vorlage (nur das fest aufgedruckte "LIVE IM FELD" oben, **nicht**
+personalisierbar, nur Teil der Vorlage). Medusa unterstützt das nativ pro Variante
+(`variant.images`/`variant.thumbnail`, verifiziert gegen `@medusajs/product`s Datenmodell -
+keine Krücke über Produkt-Metadata o.ä.).
+
+Die Produktseite zeigt automatisch **genau das Bild der gerade gewählten Kombination**
+anstelle der allgemeinen Produktgalerie, inklusive direkt beim Laden (vorausgewählt ist
+jeweils der erste Wert jeder Options-Gruppe, siehe oben) - solange nichts ausgewählt wird,
+bleibt es beim normalen Produktbild als Beispiel. Hat eine Variante kein eigenes Bild,
+bleibt es unverändert beim normalen Produktbild/der Galerie (zero Verhalten für jedes
+andere Produkt ohne Pro-Varianten-Bilder). Siehe `MedusaProduct.Variant.imageForDisplay()`
+und `updateVariantImage()` in `shop.js`.
+
+Während der Kunde Rückennummer/Name eintippt, erscheint die Live-Vorschau **direkt auf
+diesem Bild** (nicht mehr separat darunter) - reines Frontend, kein Server-Rendering,
+aktualisiert sich bei jedem Tastendruck:
 
 - **Die Rückennummer** wird aus einzelnen Ziffern-Bildern zusammengesetzt
   (`static/img/trikot/zahlen/0.png` … `9.png`, je eine PNG mit der speziellen Textur-Füllung
@@ -136,21 +151,22 @@ reines Frontend, kein Server-Rendering, aktualisiert sich bei jedem Tastendruck:
 - **Der Name** wird dagegen als echter Text gerendert (Schriftart "Anton",
   `static/fonts/Anton-Regular.ttf`, Farbe `#D9B974`), nicht als Bild - funktioniert also für
   jeden beliebigen eingetippten Namen.
-- Beides liegt über `static/img/trikot/vorlage-rueckseite.png` (leere Trikot-Vorlage mit
-  fest aufgedrucktem "LIVE IM FELD" oben - das ist **nicht** personalisierbar, nur Teil der
-  Vorlage).
 
 Die genaue Position/Größe von Nummer und Name (`.trikot-preview-number`/`.trikot-preview-name`
-in `shop.css`) wurde nicht geschätzt, sondern durch Pixel-Diff eines echten Beispiel-Renders
-gegen die leere Vorlage (beide 1200×1200) ermittelt und gegen mehrere Testfälle (ein- und
-zweistellige Nummer, kurzer/langer Name) mit Playwright verifiziert.
+in `shop.css`, positioniert über `.detail-media`) wurde nicht geschätzt, sondern durch
+Pixel-Diff eines echten Beispiel-Renders gegen die leere Vorlage (beide 1200×1200) ermittelt
+und gegen mehrere Testfälle (ein- und zweistellige Nummer, kurzer/langer Name, mit und ohne
+eigenes Varianten-Bild) mit Playwright verifiziert. `.detail-media` ist bereits quadratisch
+(`aspect-ratio: 1`) - passend zu den 1200×1200-Vorlagen; ein Varianten-Bild mit anderem
+Seitenverhältnis würde die Overlay-Prozentwerte verschieben.
 
 **Wichtig:** Das ist eine Vorschau fürs Kauferlebnis (Kunde prüft Rechtschreibung/Nummer),
 kein druckfertiges Artwork - die tatsächliche Flock-Produktion macht weiterhin die Person,
 die die Bestellung anhand der `rueckennummer`/`rueckenname`-Metadata (siehe oben,
-Vorbestellungen-Seite) umsetzt. Falls später ein zweites personalisierbares Produkt mit
-einer anderen Rückseiten-Vorlage dazukommt, ist diese Vorschau aktuell hart auf genau diese
-eine Trikot-Vorlage zugeschnitten und müsste dafür verallgemeinert werden.
+Vorbestellungen-Seite) umsetzt. Die Overlay-Positionierung selbst bleibt auf dieses eine
+Trikot-Layout kalibriert - ein zweites personalisierbares Produkt mit anderem
+Rückseiten-Layout bräuchte eine eigene Kalibrierung (das Bild selbst kommt aber jetzt
+korrekt aus Medusa statt hart codiert zu sein).
 
 ## Zweites Produktbild beim Hover
 
