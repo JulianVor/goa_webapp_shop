@@ -6,6 +6,8 @@ import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -48,6 +50,31 @@ public record MedusaProduct(
                 ? options.get(0).title() : "Variante";
     }
 
+    /**
+     * Distinct values this product's variants use for one option, in first-seen order
+     * (e.g. "Größe" -&gt; ["S","M","L","XL"]) - used to render one choice-group per option
+     * when a product has more than one (see product-detail.html's two-option branch). A
+     * product with only one option keeps the existing flat per-variant choice list instead,
+     * since that's unambiguous already and has no combination to resolve.
+     */
+    public List<String> valuesForOption(String optionTitle) {
+        if (variants == null) {
+            return List.of();
+        }
+        LinkedHashSet<String> values = new LinkedHashSet<>();
+        for (Variant variant : variants) {
+            if (variant.options() == null) {
+                continue;
+            }
+            for (Variant.OptionValue optionValue : variant.options()) {
+                if (optionValue.option() != null && optionTitle.equals(optionValue.option().title())) {
+                    values.add(optionValue.value());
+                }
+            }
+        }
+        return List.copyOf(values);
+    }
+
     public boolean isSoldOut() {
         return variants != null && !variants.isEmpty() && variants.stream().allMatch(Variant::isSoldOut);
     }
@@ -65,8 +92,11 @@ public record MedusaProduct(
     public record Variant(String id, String title, String sku, CalculatedPrice calculated_price,
                            Integer inventory_quantity, Boolean allow_backorder, List<OptionValue> options) {
 
+        /** option is which product Option (e.g. "Größe") this value belongs to - needed to tell
+         * two options' values apart (see MedusaProduct.valuesForOption()/optionValuesByTitle()
+         * below), not just whether some value matches the personalization convention. */
         @JsonIgnoreProperties(ignoreUnknown = true)
-        public record OptionValue(String value) {
+        public record OptionValue(String value, Option option) {
         }
 
         /**
@@ -78,6 +108,25 @@ public record MedusaProduct(
         public boolean needsPersonalization() {
             return options != null && options.stream()
                     .anyMatch(value -> PERSONALIZATION_OPTION_VALUE.equalsIgnoreCase(value.value()));
+        }
+
+        /**
+         * This variant's option values keyed by option title (e.g. {"Größe":"M","Ausführung":
+         * "Spezial Flock"}) - serialized to JSON for product-detail.html's two-option variant
+         * picker (see StorefrontController.productDetail()) so client-side JS can resolve which
+         * variant matches the customer's current Größe+Ausführung selection without a
+         * server round-trip per combination.
+         */
+        public Map<String, String> optionValuesByTitle() {
+            Map<String, String> byTitle = new LinkedHashMap<>();
+            if (options != null) {
+                for (OptionValue optionValue : options) {
+                    if (optionValue.option() != null && optionValue.option().title() != null) {
+                        byTitle.put(optionValue.option().title(), optionValue.value());
+                    }
+                }
+            }
+            return byTitle;
         }
 
         /**

@@ -1,5 +1,6 @@
 package de.goafestival.shop.web;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import de.goafestival.shop.service.medusa.MedusaStoreClient;
 import de.goafestival.shop.service.medusa.dto.MedusaCart;
 import de.goafestival.shop.service.medusa.dto.MedusaProduct;
@@ -27,8 +28,10 @@ import org.springframework.web.client.RestClientException;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -46,10 +49,13 @@ public class StorefrontController {
 
     private final MedusaStoreClient medusaStoreClient;
     private final PriceHistoryService priceHistoryService;
+    private final ObjectMapper objectMapper;
 
-    public StorefrontController(MedusaStoreClient medusaStoreClient, PriceHistoryService priceHistoryService) {
+    public StorefrontController(MedusaStoreClient medusaStoreClient, PriceHistoryService priceHistoryService,
+                                 ObjectMapper objectMapper) {
         this.medusaStoreClient = medusaStoreClient;
         this.priceHistoryService = priceHistoryService;
+        this.objectMapper = objectMapper;
     }
 
     @ModelAttribute("hasCartCookie")
@@ -117,7 +123,36 @@ public class StorefrontController {
         model.addAttribute("variantPrices", variantPrices);
         MedusaProduct.Variant lowestVariant = product.lowestPricedVariant();
         model.addAttribute("initialPrice", lowestVariant != null ? variantPrices.get(lowestVariant.id()) : null);
+        model.addAttribute("variantDataJson", variantDataJson(product));
         return "product-detail";
+    }
+
+    /**
+     * Serialized for product-detail.html's two-option variant picker (products with more than
+     * one option, e.g. a Trikot's Größe + Ausführung) - client-side JS resolves which variant
+     * matches the customer's current selection from this instead of a server round-trip per
+     * combination. A product with only one option doesn't need this at all (its flat
+     * per-variant radio list already names the variant directly) - still produced either way
+     * since it's cheap and harmless unused.
+     */
+    private String variantDataJson(MedusaProduct product) {
+        List<Map<String, Object>> entries = new ArrayList<>();
+        if (product.variants() != null) {
+            for (MedusaProduct.Variant variant : product.variants()) {
+                Map<String, Object> entry = new LinkedHashMap<>();
+                entry.put("id", variant.id());
+                entry.put("soldOut", variant.isSoldOut());
+                entry.put("needsPersonalization", variant.needsPersonalization());
+                entry.put("options", variant.optionValuesByTitle());
+                entries.add(entry);
+            }
+        }
+        try {
+            return objectMapper.writeValueAsString(entries);
+        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+            log.warn("Konnte Variantendaten für Produkt {} nicht serialisieren", product.id(), e);
+            return "[]";
+        }
     }
 
     @GetMapping("/warenkorb")

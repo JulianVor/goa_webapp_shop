@@ -88,6 +88,20 @@ Flock vs. individuell mit Rückennummer und Name - gilt eine bewusste Aufteilung
      Variante bekommt ihren eigenen Preis, z.B. Personalisierung/Spezial-Flock 5 € teurer
      als die Standard-Variante, falls gewünscht. Ganz normale Medusa-Variantenpflege,
      nichts Besonderes zu beachten.
+  3. Auf der Produktseite werden **zwei Optionen automatisch als zwei getrennte
+     Auswahlgruppen** angezeigt (Größe-Gruppe + Ausführung-Gruppe), statt einer einzigen
+     langen, mehrdeutigen Liste aller Varianten (bei der z.B. zweimal "M" ohne erkennbaren
+     Unterschied aufgetaucht wäre) - siehe `MedusaProduct.valuesForOption()` und den
+     `multiOption`-Zweig in `product-detail.html`/`shop.js`. Ein Produkt mit nur einer
+     Option (z.B. das normale Festivalshirt mit nur "Größe") zeigt weiterhin die bisherige
+     flache Liste, unverändert. Welche Kombination der Kunde gerade gewählt hat, wird rein
+     im Browser aufgelöst (`#variant-data`, von `StorefrontController.productDetail()` als
+     JSON mitgeschickt) - fehlt eine Kombination oder ist sie ausverkauft, erscheint ein
+     Hinweis statt eines mehrdeutigen Buttons. Welcher Options-Wert beim Laden
+     vorausgewählt ist, richtet sich danach, welchen Wert der Admin in Medusa **zuerst**
+     angelegt hat (erster Wert jeder Option = Standardauswahl) - bei "Ausführung" lohnt es
+     sich daher, "Spezial Flock" vor "Personalisierte Nummer / Name" anzulegen, damit die
+     Personalisierungsfelder nicht unnötig schon beim ersten Seitenaufruf aufklappen.
 - **Die Rückennummer und der Name selbst** sind dagegen **keine** Medusa-Variante (dafür
   gäbe es unendlich viele Kombinationen) und werden **nirgends in Medusa eingepflegt**.
   Stattdessen fragt die Produktseite diese beiden Felder direkt beim Kunden ab, sobald er

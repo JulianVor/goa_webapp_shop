@@ -104,7 +104,12 @@ public class MedusaStoreClient {
         return restClient.get()
                 .uri(uriBuilder -> uriBuilder.path("/store/products/{id}")
                         .queryParam("region_id", region.id())
-                        .queryParam("fields", "+metadata,+variants.inventory_quantity,+variants.sku")
+                        // variants.options.option.title: the default "*variants.options" field
+                        // already includes each option value's own scalar fields (value, ...)
+                        // but not its parent option's title - needed to tell e.g. "Größe" and
+                        // "Ausführung" values apart for the two-option variant picker.
+                        .queryParam("fields", "+metadata,+variants.inventory_quantity,+variants.sku,"
+                                + "+variants.options.option.title")
                         .build(productId))
                 .retrieve()
                 .body(ProductResponse.class)

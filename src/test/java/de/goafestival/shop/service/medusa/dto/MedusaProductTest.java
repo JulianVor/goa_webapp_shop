@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -49,6 +50,36 @@ class MedusaProductTest {
 
     private MedusaProduct.Variant variantWithOption(String optionValue) {
         return new MedusaProduct.Variant("v", "M / " + optionValue, null, null, null, null,
-                List.of(new MedusaProduct.Variant.OptionValue(optionValue)));
+                List.of(new MedusaProduct.Variant.OptionValue(optionValue, null)));
+    }
+
+    @Test
+    void valuesForOptionCollectsDistinctValuesInFirstSeenOrder() {
+        MedusaProduct.Option groesse = new MedusaProduct.Option("Größe");
+        MedusaProduct.Option ausfuehrung = new MedusaProduct.Option("Ausführung");
+        MedusaProduct.Variant v1 = twoOptionVariant("v1", groesse, "M", ausfuehrung, "Spezial Flock");
+        MedusaProduct.Variant v2 = twoOptionVariant("v2", groesse, "L", ausfuehrung, "Spezial Flock");
+        MedusaProduct.Variant v3 = twoOptionVariant("v3", groesse, "M", ausfuehrung, "Personalisierte Nummer / Name");
+        var product = new MedusaProduct("trikot", "Trikot", null, null, null, List.of(), List.of(v1, v2, v3),
+                List.of(groesse, ausfuehrung), null);
+
+        assertEquals(List.of("M", "L"), product.valuesForOption("Größe"));
+        assertEquals(List.of("Spezial Flock", "Personalisierte Nummer / Name"), product.valuesForOption("Ausführung"));
+    }
+
+    @Test
+    void optionValuesByTitleKeysEachValueByItsOwnOption() {
+        MedusaProduct.Option groesse = new MedusaProduct.Option("Größe");
+        MedusaProduct.Option ausfuehrung = new MedusaProduct.Option("Ausführung");
+        MedusaProduct.Variant variant = twoOptionVariant("v1", groesse, "M", ausfuehrung, "Spezial Flock");
+
+        assertEquals(Map.of("Größe", "M", "Ausführung", "Spezial Flock"), variant.optionValuesByTitle());
+    }
+
+    private MedusaProduct.Variant twoOptionVariant(String id, MedusaProduct.Option option1, String value1,
+                                                     MedusaProduct.Option option2, String value2) {
+        return new MedusaProduct.Variant(id, value1 + " / " + value2, null, null, null, null,
+                List.of(new MedusaProduct.Variant.OptionValue(value1, option1),
+                        new MedusaProduct.Variant.OptionValue(value2, option2)));
     }
 }
