@@ -59,4 +59,29 @@ if (form) {
     form.addEventListener('change', showVariantPrice);
     window.addEventListener('pageshow', showVariantPrice);
     showVariantPrice();
+
+    // Live Trikot-back preview, built from per-digit images (not plain text - each digit
+    // PNG has its own textured fill) plus the name as real text in the Anton webfont. Just
+    // an approximation for the customer to check their spelling, not print-ready artwork.
+    const previewNumber = document.getElementById('trikot-preview-number');
+    const previewName = document.getElementById('trikot-preview-name');
+    const numberInput = document.getElementById('personalization-number');
+    const nameInput = document.getElementById('personalization-name');
+    if (previewNumber && previewName && numberInput && nameInput) {
+        function updateTrikotPreview() {
+            previewNumber.replaceChildren();
+            const digits = numberInput.value.replace(/[^0-9]/g, '').slice(0, 2);
+            for (const digit of digits) {
+                const img = document.createElement('img');
+                img.src = '/img/trikot/zahlen/' + digit + '.png';
+                img.alt = '';
+                previewNumber.appendChild(img);
+            }
+            previewName.textContent = nameInput.value;
+        }
+        numberInput.addEventListener('input', updateTrikotPreview);
+        nameInput.addEventListener('input', updateTrikotPreview);
+        window.addEventListener('pageshow', updateTrikotPreview);
+        updateTrikotPreview();
+    }
 }

@@ -1,5 +1,12 @@
 /* Shop surfaces share the navigation's edition color; the fixed forest layer
    and display type come from the festival stylesheet and branding endpoint. */
+@font-face {
+    font-family: 'Anton';
+    src: url('/fonts/Anton-Regular.ttf') format('truetype');
+    font-weight: normal;
+    font-style: normal;
+    font-display: swap;
+}
 :root {
     --shop-panel: var(--color-primary);
     --shop-text: var(--color-text);
@@ -118,6 +125,28 @@ h2 { font-size: clamp(1.65rem, 2.7vw, 2.25rem); }
     display: block; width: 100%; min-height: 44px; margin-top: .3rem; font-weight: 400;
     padding: .5rem .7rem; border: 0; border-radius: .3rem; box-sizing: border-box;
     font: inherit; color: #211822; background: #fffaf3;
+}
+/* Live preview of the Trikot's back print - a flat approximation for the customer to check
+   their spelling/number, not pixel-exact print artwork. Number/name positions below were
+   measured (not guessed) by diffing a real reference render against the blank template at
+   the same 1200x1200 resolution - see README "Personalisierte Artikel". */
+.trikot-preview-label { margin: 0 0 .4rem; font-weight: 700; }
+.trikot-preview-frame {
+    position: relative; container-type: inline-size;
+    width: min(100%, 320px); aspect-ratio: 1 / 1;
+    background-image: url('/img/trikot/vorlage-rueckseite.png');
+    background-size: contain; background-position: center; background-repeat: no-repeat;
+}
+.trikot-preview-number {
+    position: absolute; top: 20.75%; left: 50%; height: 29%;
+    transform: translateX(-50%); display: flex;
+}
+.trikot-preview-number img { height: 100%; width: auto; display: block; }
+.trikot-preview-name {
+    position: absolute; top: 54.5%; left: 50%; width: 90%;
+    transform: translateX(-50%); text-align: center; white-space: nowrap;
+    font-family: 'Anton', sans-serif; text-transform: uppercase;
+    line-height: 1; color: #D9B974; font-size: 7.2cqw;
 }
 .description { white-space: pre-line; }
 .empty-state { padding: 1.25rem; }
