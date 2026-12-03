@@ -7,6 +7,8 @@
 <main class="shop-panel product-page" th:with="variants=${product.variants()}, single=${variants != null and variants.size() == 1},
             multiOption=${product.options() != null and product.options().size() > 1}">
     <a class="back-link" th:href="@{/}">Alle Produkte</a>
+    <p class="flash-success" role="status" th:if="${success}" th:text="${success}"></p>
+    <p class="flash-error" role="alert" th:if="${error}" th:text="${error}"></p>
     <div class="product-detail">
         <div class="gallery" th:with="gallery=${product.images()}, cover=${#lists.isEmpty(gallery) ? product.thumbnail() : gallery[0].url()}">
             <div class="detail-media">

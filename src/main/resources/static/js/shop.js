@@ -164,13 +164,19 @@ if (form) {
         const matched = variantData.find(v => v.id === selectedId) ?? null;
 
         // e.g. a Trikot's "Personalisierte Nummer / Name" variant - see
-        // MedusaProduct.Variant.needsPersonalization(). The fields themselves have no
-        // "required" attribute of their own: a hidden fieldset's descendants are already
-        // excluded from form validation, and the server re-checks this regardless (see
-        // StorefrontController.addToCart) rather than trusting this toggle alone.
+        // MedusaProduct.Variant.needsPersonalization(). "required" is set here, not as a
+        // static attribute in the markup: a hidden fieldset's descendants are NOT excluded
+        // from constraint validation (verified - an empty required field still blocks
+        // form.requestSubmit() even while its ancestor has the "hidden" attribute), so a
+        // permanently-"required" field would have blocked "In den Warenkorb" for every
+        // product, always. Toggling it here in lockstep with "hidden" keeps it enforced only
+        // while the fields are actually shown/relevant - the server re-checks this regardless
+        // (see StorefrontController.addToCart) rather than trusting this toggle alone.
         const needsPersonalization = Boolean(matched?.needsPersonalization);
         const personalization = document.getElementById('personalization-fields');
         if (personalization) personalization.hidden = !needsPersonalization;
+        if (numberInput) numberInput.required = needsPersonalization;
+        if (nameInput) nameInput.required = needsPersonalization;
         if (previewNumber) previewNumber.hidden = !needsPersonalization;
         if (previewName) previewName.hidden = !needsPersonalization;
         if (needsPersonalization) updateTrikotPreview();

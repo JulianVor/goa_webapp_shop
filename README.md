@@ -107,8 +107,13 @@ Flock vs. individuell mit Rückennummer und Name - gilt eine bewusste Aufteilung
   Stattdessen fragt die Produktseite diese beiden Felder direkt beim Kunden ab, sobald er
   eine Variante mit dem Options-Wert `Personalisierte Nummer / Name` auswählt (siehe
   `MedusaProduct.Variant.needsPersonalization()`), und schickt sie beim "In den
-  Warenkorb" als Line-Item-**Metadata** mit (`rueckennummer`/`rueckenname`) - serverseitig
-  nochmal geprüft (`StorefrontController.addToCart`), nicht nur im Browser per JavaScript.
+  Warenkorb" als Line-Item-**Metadata** mit (`rueckennummer`/`rueckenname`) - beide Felder
+  sind Pflicht, serverseitig geprüft (`StorefrontController.addToCart`: leer → Browser
+  bleibt auf der Produktseite mit sichtbarer Fehlermeldung, kein stilles Nichtstun) *und*
+  im Browser (`required` wird in `shop.js` dynamisch gesetzt, nicht statisch im Markup -
+  ein dauerhaft "required" Feld in einem versteckten Fieldset hätte sonst "In den
+  Warenkorb" für **jedes** Produkt blockiert, da ein verstecktes Pflichtfeld die
+  Formular-Validierung trotzdem nicht umgeht, wie sich testen lässt).
   Diese Metadata wandert unverändert von Cart-Item zu Order-Item durch (Medusas eigene
   `completeCartWorkflow`) und erscheint:
   - im Warenkorb des Kunden (`cart.html`) und in der Bestellbestätigungsmail, zur eigenen
