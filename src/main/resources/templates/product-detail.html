@@ -10,7 +10,7 @@
     <p class="flash-success" role="status" th:if="${success}" th:text="${success}"></p>
     <p class="flash-error" role="alert" th:if="${error}" th:text="${error}"></p>
     <div class="product-detail">
-        <div class="gallery" th:with="gallery=${product.images()}, cover=${#lists.isEmpty(gallery) ? product.thumbnail() : gallery[0].url()}">
+        <div class="gallery" th:with="gallery=${product.genericImages()}, cover=${#lists.isEmpty(gallery) ? product.thumbnail() : gallery[0].url()}">
             <div class="detail-media">
                 <img th:if="${cover}" id="product-photo" th:src="${cover}" th:alt="${product.title()}"/>
                 <span class="image-missing" th:unless="${cover}">Produktbild folgt</span>

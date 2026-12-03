@@ -7,6 +7,7 @@ import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -73,28 +74,54 @@ public record MedusaProduct(
     }
 
     /**
-     * A variant's own image(s) (see Variant.imageUrls()) that AREN'T already part of this
-     * product's general gallery - i.e. only the ones genuinely exclusive to this variant (e.g.
-     * a Trikot combination's own back print), to add on top of the general gallery (which is
-     * always shown as-is, see product-detail.html/shop.js's updateGallery()) while this variant
-     * is selected. Deliberately NOT "does some variant claim this URL, so exclude it from the
-     * general gallery" (the inverse direction) - Medusa's variants.images relation has a
-     * confirmed bug (checked directly against the product_variant_product_image table: verified
-     * on 2.18.0, no pivot row for it at all) where a variant's own images ALWAYS also include
-     * the product's first/rank-0 gallery image, whichever variant you ask for, independent of
-     * product.thumbnail. Filtering that direction would wrongly treat that shared image as
-     * "claimed" by every variant and hide it from the general gallery entirely. Comparing
-     * against the general gallery instead is immune to that: the phantom image is by
-     * definition already in there, so it's correctly filtered out here and still shows via the
-     * (unfiltered) general gallery. A variant with no own images at all (the common case) just
-     * gets an empty list here - zero behavior change for every product that doesn't set this up.
+     * This product's gallery images that should always show regardless of which variant is
+     * selected (e.g. a Trikot's front view) - every image EXCEPT the first/rank-0 one is
+     * excluded here as soon as some variant claims it as its own (see Variant.imageUrls()), so
+     * it instead only shows while that variant is selected - see variantOnlyImageUrls() and
+     * product-detail.html/shop.js's updateGallery().
+     *
+     * <p>The first/rank-0 image is deliberately NEVER excluded, even if a variant's own images
+     * claim it too - the Medusa Admin only lets you assign a variant its own image by picking
+     * from images ALREADY in this general gallery (confirmed: there's no way in the Admin UI to
+     * give a variant an image that isn't also part of the product's own Media first), so without
+     * this exception, EVERY variant-exclusive image would end up excluded from here and nothing
+     * would ever show as "this variant's own extra image" - defeating the whole feature.
+     * Additionally, Medusa's variants.images relation has a confirmed bug (checked directly
+     * against the product_variant_product_image table on 2.18.0: no pivot row for it at all)
+     * where a variant's own images ALWAYS also include the product's first/rank-0 image no
+     * matter which variant you ask for, independent of product.thumbnail - so that one specific
+     * image can never be reliably told apart from a genuine claim on it anyway. In practice this
+     * just means: put the one image that should always show no matter what (e.g. "Vorderseite")
+     * first in the product's own Media order: everything else can freely be handed to one or
+     * more variants to make it theirs alone.
+     */
+    public List<Image> genericImages() {
+        if (images == null) {
+            return List.of();
+        }
+        if (variants == null || images.isEmpty()) {
+            return images;
+        }
+        String immuneUrl = images.get(0).url();
+        Set<String> variantClaimedUrls = new HashSet<>();
+        for (Variant variant : variants) {
+            variantClaimedUrls.addAll(variant.imageUrls());
+        }
+        return images.stream()
+                .filter(image -> image.url().equals(immuneUrl) || !variantClaimedUrls.contains(image.url()))
+                .toList();
+    }
+
+    /**
+     * A variant's own image(s) (see Variant.imageUrls()) that AREN'T already shown via
+     * genericImages() - i.e. only the ones genuinely exclusive to this variant, to add on top of
+     * the general gallery while this variant is selected - see product-detail.html/shop.js's
+     * updateGallery(). A variant with no own images at all (the common case) just gets an empty
+     * list here - zero behavior change for every product that doesn't set this up.
      */
     public List<String> variantOnlyImageUrls(Variant variant) {
-        if (images == null) {
-            return variant.imageUrls();
-        }
-        Set<String> generalUrls = images.stream().map(Image::url).collect(Collectors.toSet());
-        return variant.imageUrls().stream().filter(url -> !generalUrls.contains(url)).toList();
+        Set<String> genericUrls = genericImages().stream().map(Image::url).collect(Collectors.toSet());
+        return variant.imageUrls().stream().filter(url -> !genericUrls.contains(url)).toList();
     }
 
     /**

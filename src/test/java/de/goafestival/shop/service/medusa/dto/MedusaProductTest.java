@@ -77,33 +77,46 @@ class MedusaProductTest {
         assertEquals(List.of(), withNeither.imageUrls());
     }
 
+    /**
+     * The real-world scenario this whole feature is for: the Medusa Admin only lets you give a
+     * variant its own image by picking one already in the product's general gallery (confirmed -
+     * there's no way to upload an image directly into a variant's own Media that isn't also
+     * already part of the product's), so a variant-exclusive back print (here: "back.png") is
+     * necessarily ALSO part of product.images(). genericImages() must still correctly exclude it
+     * from the always-shown set once a variant claims it, and variantOnlyImageUrls() must still
+     * surface it for that variant.
+     */
     @Test
-    void variantOnlyImageUrlsKeepsJustTheImagesNotAlreadyInTheGeneralGallery() {
+    void genericImagesExcludesAnImageClaimedByAVariantExceptTheFirstOne() {
         var front = new MedusaProduct.Image("https://example.com/front.png");
-        var variantBack = new MedusaProduct.Variant("v1", "M", null, null, null, null, List.of(), null,
-                List.of(new MedusaProduct.Image("https://example.com/variant-back.png")));
+        var back = new MedusaProduct.Image("https://example.com/back.png");
+        var variantM = new MedusaProduct.Variant("v1", "M", null, null, null, null, List.of(), null,
+                List.of(front, back));
+        var variantL = new MedusaProduct.Variant("v2", "L", null, null, null, null, List.of(), null, List.of(front));
         var product = new MedusaProduct("trikot", "Trikot", null, null, null,
-                List.of(front), List.of(variantBack), List.of(), null);
+                List.of(front, back), List.of(variantM, variantL), List.of(), null);
 
-        assertEquals(List.of("https://example.com/variant-back.png"), product.variantOnlyImageUrls(variantBack));
+        assertEquals(List.of(front), product.genericImages());
+        assertEquals(List.of("https://example.com/back.png"), product.variantOnlyImageUrls(variantM));
+        assertEquals(List.of(), product.variantOnlyImageUrls(variantL));
     }
 
     /**
      * Medusa's variants.images relation has a confirmed bug (verified on 2.18.0 directly
      * against the product_variant_product_image table): a variant's own images ALWAYS also
-     * include the product's first/rank-0 gallery image, even with zero real link rows for it.
-     * variantOnlyImageUrls() must tolerate that - filtering it out here (comparing against the
-     * general gallery) rather than the other way around (which would instead wrongly hide that
-     * shared image from the general gallery - see MedusaStoreClient.getProduct()'s javadoc).
+     * include the product's first/rank-0 gallery image, even with zero real link rows for it,
+     * for every variant - which would make genericImages() exclude that image from the
+     * always-shown gallery entirely if it weren't specially exempted (see its javadoc).
      */
     @Test
-    void variantOnlyImageUrlsExcludesAnImageAlreadyInTheGeneralGalleryEvenIfTheVariantClaimsIt() {
+    void genericImagesNeverExcludesTheFirstImageEvenIfEveryVariantClaimsIt() {
         var front = new MedusaProduct.Image("https://example.com/front.png");
         var variantWithPhantomImage = new MedusaProduct.Variant("v1", "M", null, null, null, null, List.of(), null,
                 List.of(front));
         var product = new MedusaProduct("trikot", "Trikot", null, null, null,
                 List.of(front), List.of(variantWithPhantomImage), List.of(), null);
 
+        assertEquals(List.of(front), product.genericImages());
         assertEquals(List.of(), product.variantOnlyImageUrls(variantWithPhantomImage));
     }
 
@@ -115,6 +128,16 @@ class MedusaProductTest {
                 noOwnImages.variants(), List.of(), null);
 
         assertEquals(List.of(), withImages.variantOnlyImageUrls(withImages.variants().get(0)));
+    }
+
+    @Test
+    void genericImagesKeepsFullListWhenNoVariantHasAnyOwnImage() {
+        var noOwnImages = shirt(size("S", "10", 2, false), size("M", "10", 2, false));
+        var front = new MedusaProduct.Image("https://example.com/front.png");
+        var withImages = new MedusaProduct("shirt", "Shirt", null, null, null, List.of(front),
+                noOwnImages.variants(), List.of(), null);
+
+        assertEquals(List.of(front), withImages.genericImages());
     }
 
     private MedusaProduct.Variant variantWithOption(String optionValue) {

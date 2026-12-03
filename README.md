@@ -140,41 +140,49 @@ personalisierbar, nur Teil der Vorlage). Medusa unterstützt das nativ pro Varia
 (`variant.images`/`variant.thumbnail`, verifiziert gegen `@medusajs/product`s Datenmodell -
 keine Krücke über Produkt-Metadata o.ä.).
 
-Die Produktbilder teilen sich dafür in zwei Gruppen, nach einer einfachen Regel: die
-**allgemeine Galerie** (Produkt → Media) wird immer gezeigt, egal welche Variante gewählt
-ist; ein Bild, das eine Variante **zusätzlich, exklusiv für sich** hat (Variante öffnen →
-"Media"), kommt nur dazu, während genau diese Variante gewählt ist. Für das Trikot heißt
-das z.B.: Vorderseite und Beispiel-Rückseite (allgemeine Galerie) bleiben immer sichtbar,
-dazu kommt - solange ausgewählt - das eine Bild der gerade gewählten Kombination (z.B.
-"Spezial Flock" in Größe M). Wechselt die Auswahl, verschwindet das alte Varianten-Bild
-wieder und das neue erscheint, die allgemeinen Bilder bleiben unberührt. Hat eine Variante
-kein eigenes Bild, bleibt es unverändert bei den allgemeinen Bildern (zero Verhalten für
-jedes andere Produkt ohne Pro-Varianten-Bilder). Siehe `MedusaProduct.variantOnlyImageUrls()`
-(eine Variante eigene, NICHT schon in der allgemeinen Galerie enthaltene Bilder) und
-`updateGallery()` in `shop.js`, das die Thumbnail-Leiste bei jeder Auswahländerung aus
-beiden zusammensetzt.
+Die Produktbilder teilen sich dafür in zwei Gruppen, nach einer einfachen Regel: Ist ein
+Bild im Medusa Admin als Bild einer (oder mehrerer) bestimmter Variante(n) zugewiesen? Ja
+→ wird es nur gezeigt, während genau diese Variante gewählt ist. Nein → wird es immer
+gezeigt, egal welche Variante gewählt ist. Für das Trikot heißt das z.B.: Vorderseite und
+Beispiel-Rückseite (keiner Variante zugewiesen) bleiben immer sichtbar, dazu kommt -
+solange ausgewählt - das eine Bild der gerade gewählten Kombination (z.B. "Spezial Flock"
+in Größe M). Wechselt die Auswahl, verschwindet das alte Varianten-Bild wieder und das
+neue erscheint, die allgemeinen Bilder bleiben unberührt. Hat eine Variante kein eigenes
+Bild, bleibt es unverändert bei den allgemeinen Bildern (zero Verhalten für jedes andere
+Produkt ohne Pro-Varianten-Bilder). Siehe `MedusaProduct.genericImages()` (die allgemeinen,
+immer gezeigten Bilder), `variantOnlyImageUrls()` (einer Variante eigene, dort noch nicht
+enthaltene Bilder) und `updateGallery()` in `shop.js`, das die Thumbnail-Leiste bei jeder
+Auswahländerung aus beiden zusammensetzt.
 
-**Bekannter Medusa-Bug (2.18.0), wichtig für dieses Feature:** Die `variants.images`-Relation
-liefert über Admin- UND Store-API grundsätzlich IMMER zusätzlich das erste/Rang-0-Bild der
-allgemeinen Galerie mit zurück, für jede Variante - auch für Varianten ganz ohne eigene
-Medien-Zuweisung. Direkt gegen die `product_variant_product_image`-Tabelle verifiziert: für
-eine unberührte Variante existiert dort keine einzige Zeile, trotzdem taucht das Bild in
-der API-Antwort als "eigenes" Bild dieser Variante auf; unabhängig vom `thumbnail`-Feld des
-Produkts. Das ist NICHT derselbe (bereits gefixte) Dashboard-Bug aus
-[medusajs/medusa#15061](https://github.com/medusajs/medusa/issues/15061) (dort ist nur der
-Variantmedien-Bearbeiten-Dialog im Dashboard betroffen, nicht die eigentliche API-Antwort) -
-sondern ein eigener, soweit ersichtlich nicht gemeldeter Bug in der eigentlichen Abfrage.
-Deshalb filtert `variantOnlyImageUrls()` NICHT danach, welche Bilder eine Variante
-"beansprucht" (das würde durch den Bug das allgemeine Titelbild fälschlich aus der
-allgemeinen Galerie verschwinden lassen), sondern umgekehrt: von den Bildern, die eine
-Variante laut API hat, bleiben nur die übrig, die NICHT schon Teil der allgemeinen Galerie
-sind - das durch den Bug immer mitgelieferte allgemeine Titelbild fällt dabei automatisch
-raus, weil es ja ohnehin schon (korrekt, immer) in der allgemeinen Galerie gezeigt wird.
-Außerdem wichtig: Das Feld muss als `+variants.images.url` angefragt werden (nicht nur
-`+variants.images`) - ohne das `.url` liefert die Store-API für dieses Feld überhaupt
-nichts zurück (direkt gegen die rohe API-Antwort verifiziert), was ursprünglich dazu führte,
-dass trotz korrekt im Admin zugewiesenem Varianten-Bild auf der Produktseite immer alle
-Bilder angezeigt wurden (siehe `MedusaStoreClient.getProduct()`).
+**Eine Ausnahme, zwingend nötig wegen zweier Medusa-Eigenheiten (2.18.0), wichtig für
+dieses Feature:** Das **erste Bild der allgemeinen Galerie** (Rang 0, z.B. die Vorderseite)
+wird NIE ausgeschlossen, selbst wenn es laut API irgendeiner Variante "gehört":
+1. Im Medusa Admin lässt sich einer Variante nur ein Bild zuweisen, das vorher bereits im
+   allgemeinen "Media"-Bereich DES PRODUKTS hinzugefügt wurde - eine Variante kann nie ein
+   Bild bekommen, das nicht auch Teil der allgemeinen Galerie ist. Ohne diese Ausnahme würde
+   dadurch am Ende JEDES Varianten-Bild als "doch schon allgemein vorhanden" ausgeschlossen
+   und nie als exklusiv gezeigt - das Feature wäre wirkungslos.
+2. Dazu kommt ein bestätigter Medusa-Bug: Die `variants.images`-Relation liefert über
+   Admin- UND Store-API grundsätzlich IMMER zusätzlich das erste/Rang-0-Bild der
+   allgemeinen Galerie mit zurück, für jede Variante - auch für Varianten ganz ohne eigene
+   Medien-Zuweisung. Direkt gegen die `product_variant_product_image`-Tabelle verifiziert:
+   für eine unberührte Variante existiert dort keine einzige Zeile, trotzdem taucht das Bild
+   in der API-Antwort als "eigenes" Bild dieser Variante auf; unabhängig vom `thumbnail`-Feld
+   des Produkts. Das ist NICHT derselbe (bereits gefixte) Dashboard-Bug aus
+   [medusajs/medusa#15061](https://github.com/medusajs/medusa/issues/15061) (dort ist nur
+   der Variantmedien-Bearbeiten-Dialog im Dashboard betroffen, nicht die eigentliche
+   API-Antwort), sondern ein eigener, soweit ersichtlich nicht gemeldeter Bug - dadurch lässt
+   sich bei genau diesem einen Bild ohnehin nie zuverlässig zwischen echter und
+   bug-bedingter Zuweisung unterscheiden.
+
+In der Praxis bedeutet das: das Bild, das immer gezeigt werden soll (z.B. die Vorderseite),
+muss als **erstes** Bild im allgemeinen Produkt-Media stehen (Reihenfolge per
+Drag-and-drop im Medusa Admin). Jedes weitere Bild kann frei einer oder mehreren Varianten
+exklusiv zugewiesen werden. Außerdem wichtig: Das Feld muss als `+variants.images.url`
+angefragt werden (nicht nur `+variants.images`) - ohne das `.url` liefert die Store-API für
+dieses Feld überhaupt nichts zurück (direkt gegen die rohe API-Antwort verifiziert), was
+ursprünglich dazu führte, dass trotz korrekt im Admin zugewiesenem Varianten-Bild auf der
+Produktseite immer alle Bilder angezeigt wurden (siehe `MedusaStoreClient.getProduct()`).
 
 Während der Kunde Rückennummer/Name eintippt, erscheint die Live-Vorschau **direkt auf
 diesem Bild** (nicht mehr separat darunter) - reines Frontend, kein Server-Rendering,
