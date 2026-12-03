@@ -131,9 +131,9 @@ public class StorefrontController {
      * Serialized for product-detail.html/shop.js - client-side JS reads this for every product
      * with variants (not just the two-option picker) to: resolve which variant matches the
      * current selection without a server round-trip, know whether it needs Rückennummer/Name
-     * fields, and add the variant's own image(s) if it has any (see
-     * MedusaProduct.Variant.imageUrls()) to the product's generic ones (MedusaProduct.
-     * genericImages()) while it's selected - see shop.js updateGallery().
+     * fields, and add the variant's own image(s) genuinely exclusive to it (see
+     * MedusaProduct.variantOnlyImageUrls()) on top of the product's general gallery (always
+     * shown as-is) while it's selected - see shop.js updateGallery().
      */
     private String variantDataJson(MedusaProduct product) {
         List<Map<String, Object>> entries = new ArrayList<>();
@@ -144,7 +144,7 @@ public class StorefrontController {
                 entry.put("soldOut", variant.isSoldOut());
                 entry.put("needsPersonalization", variant.needsPersonalization());
                 entry.put("options", variant.optionValuesByTitle());
-                entry.put("images", variant.imageUrls());
+                entry.put("images", product.variantOnlyImageUrls(variant));
                 entries.add(entry);
             }
         }

@@ -6,13 +6,13 @@ import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record MedusaProduct(
@@ -62,27 +62,28 @@ public record MedusaProduct(
     }
 
     /**
-     * This product's gallery images that AREN'T assigned as some specific variant's own image
-     * (see Variant.imageUrls()) - i.e. the ones that should always show regardless of which
-     * variant is selected (e.g. a Trikot's front view, or a generic "so the back looks like
-     * this" shot), as opposed to a variant-specific image (e.g. that exact Größe/Ausführung's
-     * own back print) which should only show while that variant is selected - see
-     * product-detail.html/shop.js's updateGallery(). A product where no variant has its own
-     * image at all (the common case) keeps its full, unfiltered image list here - zero
-     * behavior change for every product that doesn't set this up in Medusa.
+     * A variant's own image(s) (see Variant.imageUrls()) that AREN'T already part of this
+     * product's general gallery - i.e. only the ones genuinely exclusive to this variant (e.g.
+     * a Trikot combination's own back print), to add on top of the general gallery (which is
+     * always shown as-is, see product-detail.html/shop.js's updateGallery()) while this variant
+     * is selected. Deliberately NOT "does some variant claim this URL, so exclude it from the
+     * general gallery" (the inverse direction) - Medusa's variants.images relation has a
+     * confirmed bug (checked directly against the product_variant_product_image table: verified
+     * on 2.18.0, no pivot row for it at all) where a variant's own images ALWAYS also include
+     * the product's first/rank-0 gallery image, whichever variant you ask for, independent of
+     * product.thumbnail. Filtering that direction would wrongly treat that shared image as
+     * "claimed" by every variant and hide it from the general gallery entirely. Comparing
+     * against the general gallery instead is immune to that: the phantom image is by
+     * definition already in there, so it's correctly filtered out here and still shows via the
+     * (unfiltered) general gallery. A variant with no own images at all (the common case) just
+     * gets an empty list here - zero behavior change for every product that doesn't set this up.
      */
-    public List<Image> genericImages() {
+    public List<String> variantOnlyImageUrls(Variant variant) {
         if (images == null) {
-            return List.of();
+            return variant.imageUrls();
         }
-        if (variants == null) {
-            return images;
-        }
-        Set<String> variantUrls = new HashSet<>();
-        for (Variant variant : variants) {
-            variantUrls.addAll(variant.imageUrls());
-        }
-        return images.stream().filter(image -> !variantUrls.contains(image.url())).toList();
+        Set<String> generalUrls = images.stream().map(Image::url).collect(Collectors.toSet());
+        return variant.imageUrls().stream().filter(url -> !generalUrls.contains(url)).toList();
     }
 
     /**

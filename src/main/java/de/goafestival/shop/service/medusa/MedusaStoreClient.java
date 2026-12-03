@@ -108,13 +108,25 @@ public class MedusaStoreClient {
                         // already includes each option value's own scalar fields (value, ...)
                         // but not its parent option's title - needed to tell e.g. "Größe" and
                         // "Ausführung" values apart for the two-option variant picker.
-                        // variants.images/variants.thumbnail: a variant's own media, distinct
+                        // variants.images.url/variants.thumbnail: a variant's own media, distinct
                         // from the product's general gallery (see Variant.imageUrls()) -
                         // not in the Store API's default field set, but also not on its
                         // disallowed-fields list (verified against its query-config/disallow
-                        // list source), so the usual "+" syntax reaches it.
+                        // list source), so the usual "+" syntax reaches it. IMPORTANT: plain
+                        // "+variants.images" (without ".url") returns nothing at all for this
+                        // relation - verified empirically by diffing the raw API response
+                        // against the product_variant_product_image table directly; the ".url"
+                        // suffix is required to get Medusa to actually join and return it, same
+                        // as variants.options.option.title above needing the parent's own field
+                        // spelled out. Also verified (same way): whichever variant you ask for,
+                        // its own "images" ALWAYS additionally includes the product's own
+                        // first/rank-0 gallery image even with zero real link rows for it in
+                        // that table - a confirmed Medusa 2.18.0 bug, unrelated to and not fixed
+                        // by medusajs/medusa#15061 (that one's a dashboard-only display bug in
+                        // its variant-media edit modal, not this API's actual response data).
+                        // MedusaProduct.variantOnlyImageUrls() is written to tolerate this.
                         .queryParam("fields", "+metadata,+variants.inventory_quantity,+variants.sku,"
-                                + "+variants.options.option.title,+variants.images,+variants.thumbnail")
+                                + "+variants.options.option.title,+variants.images.url,+variants.thumbnail")
                         .build(productId))
                 .retrieve()
                 .body(ProductResponse.class)

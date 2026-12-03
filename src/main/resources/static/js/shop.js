@@ -49,9 +49,10 @@ if (form) {
     const numberInput = document.getElementById('personalization-number');
     const nameInput = document.getElementById('personalization-name');
 
-    // Generic images (always shown regardless of which variant is selected, e.g. a Trikot's
-    // Vorderseite + Beispielrückseite - see MedusaProduct.genericImages()), captured once here
-    // before updateGallery() starts adding/removing the selected variant's own ones on top.
+    // The product's general gallery (always shown regardless of which variant is selected, e.g.
+    // a Trikot's Vorderseite + Beispielrückseite), captured once here before updateGallery()
+    // starts adding/removing the selected variant's own exclusive images on top - see
+    // MedusaProduct.variantOnlyImageUrls(), which already excludes anything also in here.
     const genericThumbUrls = thumbsStrip
         ? Array.from(thumbsStrip.querySelectorAll('a')).map(a => a.href)
         : [];
@@ -139,11 +140,12 @@ if (form) {
     window.addEventListener('resize', fitTrikotPreviewName);
 
     // A variant can have its own image(s) in Medusa (e.g. each Trikot Größe × Ausführung
-    // combination its own back print - see MedusaProduct.Variant.imageUrls()). Those show ONLY
-    // while that exact variant is selected, added on top of the product's generic images (which
-    // always show no matter the selection - see MedusaProduct.genericImages()/genericThumbUrls
-    // above). Most products have no per-variant images at all, so this just rebuilds the same
-    // generic thumbs every time - zero visible change for them.
+    // combination its own back print). matched.images here already excludes anything also in
+    // the product's general gallery (see MedusaProduct.variantOnlyImageUrls()) - only genuinely
+    // exclusive images, shown ONLY while that exact variant is selected, added on top of the
+    // general gallery (which always shows no matter the selection - genericThumbUrls above).
+    // Most products have no per-variant images at all, so this just rebuilds the same general
+    // thumbs every time - zero visible change for them.
     function updateGallery(matched) {
         if (!productPhoto) return;
         const variantUrls = matched?.images ?? [];
