@@ -141,8 +141,10 @@ h2 { font-size: clamp(1.65rem, 2.7vw, 2.25rem); }
     transform: translateX(-50%); display: flex;
 }
 .trikot-preview-number img { height: 100%; width: auto; display: block; }
+/* No fixed width: sizes to its own (possibly shrunk, see shop.js fitTrikotPreviewName())
+   content, and centers via the transform below regardless of how wide that ends up being. */
 .trikot-preview-name {
-    position: absolute; top: 54.5%; left: 50%; width: 90%;
+    position: absolute; top: 54.5%; left: 50%; max-width: 100%;
     transform: translateX(-50%); text-align: center; white-space: nowrap;
     font-family: 'Anton', sans-serif; text-transform: uppercase;
     line-height: 1; color: #D9B974; font-size: 7.2cqw;

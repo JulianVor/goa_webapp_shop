@@ -150,7 +150,12 @@ aktualisiert sich bei jedem Tastendruck:
   - deshalb Bilder statt normaler Schrift), horizontal aneinandergereiht.
 - **Der Name** wird dagegen als echter Text gerendert (Schriftart "Anton",
   `static/fonts/Anton-Regular.ttf`, Farbe `#D9B974`), nicht als Bild - funktioniert also für
-  jeden beliebigen eingetippten Namen.
+  jeden beliebigen eingetippten Namen. Die Schriftgröße ist standardmäßig fix (7.2cqw,
+  dieselbe Größe wie bisher), schrumpft aber automatisch (`fitTrikotPreviewName()` in
+  `shop.js`), sobald der Name sonst breiter als die Rückennummer würde - die maximale
+  Textbreite ist exakt die aktuell gerenderte Breite der ein oder zwei Nummern-Ziffern,
+  in der Praxis per Bounding-Box gemessen statt geschätzt (abhängig von echten
+  Font-Metriken und ob gerade 1 oder 2 Ziffern angezeigt werden).
 
 Die genaue Position/Größe von Nummer und Name (`.trikot-preview-number`/`.trikot-preview-name`
 in `shop.css`, positioniert über `.detail-media`) wurde nicht geschätzt, sondern durch

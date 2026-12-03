@@ -102,10 +102,34 @@ if (form) {
             const img = document.createElement('img');
             img.src = '/img/trikot/zahlen/' + digit + '.png';
             img.alt = '';
+            // The digit's rendered width (needed for fitTrikotPreviewName()'s max-width) isn't
+            // known until it has actually loaded and the browser can apply its "height: 100%;
+            // width: auto" sizing - re-fit once that happens, not just right after insertion.
+            img.addEventListener('load', fitTrikotPreviewName);
             previewNumber.appendChild(img);
         }
         previewName.textContent = nameInput?.value ?? '';
+        fitTrikotPreviewName();
     }
+
+    /**
+     * The name's font-size shrinks - but never grows past its CSS default (7.2cqw, see
+     * shop.css) - just enough that its full width never exceeds the Rückennummer digits'
+     * rendered width next to it, the maximum text width asked for. Measured in the DOM rather
+     * than computed, since it depends on both the browser's actual font metrics for the
+     * current text and how many Rückennummer digits are currently shown (1 vs. 2).
+     */
+    function fitTrikotPreviewName() {
+        if (!previewNumber || !previewName) return;
+        previewName.style.fontSize = '';
+        const maxWidth = previewNumber.getBoundingClientRect().width;
+        const naturalWidth = previewName.scrollWidth;
+        if (maxWidth > 0 && naturalWidth > maxWidth) {
+            const defaultSize = parseFloat(getComputedStyle(previewName).fontSize);
+            previewName.style.fontSize = (defaultSize * maxWidth / naturalWidth) + 'px';
+        }
+    }
+    window.addEventListener('resize', fitTrikotPreviewName);
 
     // A variant can have its own image in Medusa (e.g. each Trikot combination its own back
     // print, see MedusaProduct.Variant.imageForDisplay()) - shown in place of this product's
