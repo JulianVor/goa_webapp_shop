@@ -51,6 +51,15 @@ public record MedusaProduct(
     }
 
     /**
+     * Whether at least one variant needs a Rückennummer/Name (e.g. a Trikot's "Personalisierte
+     * Nummer / Name" option value) - for the "Personalisierbar" badge on the product overview.
+     * A pure size option never triggers this (see Variant.needsPersonalization()).
+     */
+    public boolean isPersonalizable() {
+        return variants != null && variants.stream().anyMatch(Variant::needsPersonalization);
+    }
+
+    /**
      * Distinct values this product's variants use for one option, in first-seen order
      * (e.g. "Größe" -&gt; ["S","M","L","XL"]) - used to render one choice-group per option
      * when a product has more than one (see product-detail.html's two-option branch). A

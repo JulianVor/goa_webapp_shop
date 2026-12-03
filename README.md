@@ -178,6 +178,14 @@ Trikot-Layout kalibriert - ein zweites personalisierbares Produkt mit anderem
 Rückseiten-Layout bräuchte eine eigene Kalibrierung (das Bild selbst kommt aber jetzt
 korrekt aus Medusa statt hart codiert zu sein).
 
+### "Personalisierbar"-Badge in der Übersicht
+
+Hat ein Produkt mindestens eine Variante mit dem Options-Wert `Personalisierte Nummer /
+Name`, zeigt die Produktübersicht (`/`) dafür einen "Personalisierbar"-Badge, genau wie
+den bestehenden "Vorbestellung"-Badge (`MedusaProduct.isPersonalizable()`,
+`home.html`). Eine reine Größen-Option zählt nicht - nur der Options-Wert, der auch die
+Rückennummer/Name-Felder auslöst (siehe `Variant.needsPersonalization()` oben).
+
 ## Zweites Produktbild beim Hover
 
 Hat ein Produkt mindestens zwei Bilder, zeigt die Produktübersicht (`/`) beim

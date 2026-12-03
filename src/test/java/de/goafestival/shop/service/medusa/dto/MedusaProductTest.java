@@ -49,6 +49,21 @@ class MedusaProductTest {
     }
 
     @Test
+    void isPersonalizableOnlyWhenAVariantNeedsTextPersonalization() {
+        var plainShirt = shirt(size("S", "10", 2, false), size("M", "10", 2, false));
+        assertFalse(plainShirt.isPersonalizable());
+
+        var trikot = new MedusaProduct("trikot", "Trikot", null, null, null, List.of(),
+                List.of(variantWithOption("Spezial Flock"), variantWithOption("Personalisierte Nummer / Name")),
+                List.of(), null);
+        assertTrue(trikot.isPersonalizable());
+
+        var onlySpecialFlock = new MedusaProduct("trikot2", "Trikot", null, null, null, List.of(),
+                List.of(variantWithOption("Spezial Flock")), List.of(), null);
+        assertFalse(onlySpecialFlock.isPersonalizable());
+    }
+
+    @Test
     void imageForDisplayPrefersThumbnailThenFirstImageThenNull() {
         var withThumbnail = new MedusaProduct.Variant("v1", "M", null, null, null, null, List.of(),
                 "https://example.com/thumb.png", List.of(new MedusaProduct.Image("https://example.com/other.png")));
