@@ -161,12 +161,16 @@ if (form) {
         if (!productPhoto) return;
         const variantUrls = matched?.images ?? [];
         const urls = [...genericThumbUrls, ...variantUrls];
+        // Whichever image actually ends up as the main photo below - NOT always urls[0]: once a
+        // variant has its own image, that one (not the generic front) is what's shown, so that's
+        // the thumb that must get the "active" highlight too, wherever it ends up in the list.
+        const activeUrl = variantUrls[0] ?? defaultPhotoSrc ?? '';
         if (thumbsStrip) {
             thumbsStrip.replaceChildren();
             urls.forEach((url, index) => {
                 const link = document.createElement('a');
                 link.href = url;
-                if (index === 0) link.setAttribute('aria-current', 'true');
+                if (url === activeUrl) link.setAttribute('aria-current', 'true');
                 link.setAttribute('aria-label', `Ansicht ${index + 1} von ${urls.length} anzeigen`);
                 const img = document.createElement('img');
                 img.src = url;
@@ -177,7 +181,7 @@ if (form) {
             });
             thumbsStrip.hidden = urls.length <= 1;
         }
-        productPhoto.src = variantUrls[0] ?? defaultPhotoSrc ?? '';
+        productPhoto.src = activeUrl;
     }
 
     function updateSelection() {
