@@ -7,7 +7,9 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Pins down the cart's "only a genuinely personalized item gets its own variant image, every
@@ -43,6 +45,39 @@ class MedusaCartTest {
                 Map.of("rueckennummer", "27", "rueckenname", "Heimfeld"));
 
         assertEquals("https://example.com/back-template.png", item.previewImageUrl(product));
+    }
+
+    @Test
+    void showsPersonalizedImageOnlyWhenTheVariantActuallyHasItsOwnImage() {
+        var personalizedVariant = variant("v-personal", "https://example.com/back-template.png");
+        var product = productWith(personalizedVariant);
+        var personalizedItem = lineItem("v-personal", "https://example.com/front.png",
+                Map.of("rueckennummer", "27", "rueckenname", "Heimfeld"));
+        assertTrue(personalizedItem.showsPersonalizedImage(product));
+
+        // Same metadata, but this variant has no own image configured in Medusa (yet) - the
+        // cart.html overlay must not be drawn on top of the unrelated regular front view then.
+        var bareVariant = variant("v-bare", null);
+        var bareProduct = productWith(bareVariant);
+        var bareItem = lineItem("v-bare", "https://example.com/front.png",
+                Map.of("rueckennummer", "27", "rueckenname", "Heimfeld"));
+        assertFalse(bareItem.showsPersonalizedImage(bareProduct));
+    }
+
+    @Test
+    void personalizationDigitsAndNameReadFromMetadata() {
+        var item = lineItem("v-1", null, Map.of("rueckennummer", "7", "rueckenname", "Heimfeld"));
+
+        assertEquals(List.of("7"), item.personalizationDigits());
+        assertEquals("Heimfeld", item.personalizationName());
+    }
+
+    @Test
+    void personalizationDigitsIsEmptyWithoutRueckennummerMetadata() {
+        var item = lineItem("v-1", null, Map.of());
+
+        assertEquals(List.of(), item.personalizationDigits());
+        assertNull(item.personalizationName());
     }
 
     @Test

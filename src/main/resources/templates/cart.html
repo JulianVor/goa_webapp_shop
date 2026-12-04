@@ -18,6 +18,18 @@
             <li class="cart-line" th:each="item : ${cart.items()}" th:with="product=${cartProducts.get(item.product_id())}">
                 <div class="line-photo" th:if="${item.previewImageUrl(product) != null}">
                     <img th:src="${item.previewImageUrl(product)}" alt=""/>
+                    <!-- Same static Rückennummer/Name overlay as the product detail page's
+                         thumbnail (see shop.js's "-mini" overlay/product-detail.html), just
+                         server-rendered here since the cart page has no live input to react to -
+                         only shown when previewImageUrl() above is actually this item's own
+                         personalized variant image, never over an unrelated fallback photo. -->
+                    <th:block th:if="${item.showsPersonalizedImage(product)}">
+                        <div class="trikot-preview-number trikot-preview-number-mini">
+                            <img th:each="digit : ${item.personalizationDigits()}"
+                                 th:src="@{'/img/trikot/zahlen/' + ${digit} + '.png'}" alt=""/>
+                        </div>
+                        <div class="trikot-preview-name trikot-preview-name-mini" th:text="${item.personalizationName()}"></div>
+                    </th:block>
                 </div>
                 <div class="line-info">
                     <strong th:text="${item.title()}">Produktname</strong>

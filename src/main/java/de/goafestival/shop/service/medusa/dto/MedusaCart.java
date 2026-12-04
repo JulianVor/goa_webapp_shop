@@ -65,32 +65,68 @@ public record MedusaCart(
         }
 
         /**
-         * The image to show for this line item in the cart - the selected variant's own,
-         * genuinely exclusive image (e.g. a Trikot's back print - see
-         * MedusaProduct.variantOnlyImageUrls(), the same method the product detail page/shop.js
-         * use to decide this) ONLY if this item was actually personalized (personalizationLabel()
-         * != null), otherwise the regular thumbnail/general product image, exactly as before this
-         * existed. Deliberately NOT "use the variant's own image whenever it has one" - e.g. a
-         * Trikot's "Spezial Flock" variant may have its own image too, but the cart should still
-         * show the regular front view for that one, only a genuinely personalized item gets its
-         * own back print. Deliberately also NOT variant.imageUrls() directly: that includes the
-         * variant's thumbnail/images as Medusa returns them, which (confirmed Medusa 2.18.0 bug,
-         * see MedusaStoreClient.getProduct()) always also carries the product's own generic
-         * front image - variantOnlyImageUrls() is what actually filters that back out.
+         * This item's Rückennummer, as individual digit characters (e.g. "27" -> ["2", "7"]) -
+         * for rendering the same per-digit overlay images as the product detail page
+         * (see shop.js/product-detail.html) over the cart's own preview image, via
+         * cart.html's th:each - Thymeleaf has no built-in "iterate a String's characters".
+         * Empty (not null) if unset, so th:each/#lists.isEmpty() on the caller side just works.
+         */
+        public List<String> personalizationDigits() {
+            Object number = metadata != null ? metadata.get("rueckennummer") : null;
+            if (number == null) {
+                return List.of();
+            }
+            return String.valueOf(number).chars()
+                    .filter(Character::isDigit)
+                    .mapToObj(c -> String.valueOf((char) c))
+                    .limit(2)
+                    .toList();
+        }
+
+        /** This item's Rückenname, as plain text (unlike personalizationLabel()'s combined
+         * "Nr. X – Name" line) - for the cart's own live-overlay rendering, see cart.html. */
+        public String personalizationName() {
+            Object name = metadata != null ? metadata.get("rueckenname") : null;
+            return name != null ? String.valueOf(name) : null;
+        }
+
+        /**
+         * The selected variant's own, genuinely exclusive image (e.g. a Trikot's back print -
+         * see MedusaProduct.variantOnlyImageUrls(), the same method the product detail
+         * page/shop.js use to decide this), if it has one. Deliberately NOT variant.imageUrls()
+         * directly: that includes the variant's thumbnail/images as Medusa returns them, which
+         * (confirmed Medusa 2.18.0 bug, see MedusaStoreClient.getProduct()) always also carries
+         * the product's own generic front image - variantOnlyImageUrls() is what actually filters
+         * that back out.
          *
          * <p>Takes the already-resolved product (see StorefrontController.addCartProductDetails()
          * / "cartProducts" in cart.html) to look up the matching variant - no extra Medusa call
          * needed, that product is already fetched there anyway (for the quantity cap), via the
          * same getProduct() that already requests each variant's own images.
          */
+        private Optional<String> ownVariantImage(MedusaProduct product) {
+            if (product == null || product.variants() == null) {
+                return Optional.empty();
+            }
+            return product.variants().stream()
+                    .filter(variant -> variant.id() != null && variant.id().equals(variant_id))
+                    .findFirst()
+                    .map(product::variantOnlyImageUrls)
+                    .filter(urls -> !urls.isEmpty())
+                    .map(urls -> urls.get(0));
+        }
+
+        /**
+         * The image to show for this line item in the cart - ownVariantImage() above ONLY if
+         * this item was actually personalized (personalizationLabel() != null), otherwise the
+         * regular thumbnail/general product image, exactly as before this existed. Deliberately
+         * NOT "use the variant's own image whenever it has one" - e.g. a Trikot's "Spezial
+         * Flock" variant may have its own image too, but the cart should still show the regular
+         * front view for that one, only a genuinely personalized item gets its own back print.
+         */
         public String previewImageUrl(MedusaProduct product) {
-            if (personalizationLabel() != null && product != null && product.variants() != null) {
-                Optional<String> ownImage = product.variants().stream()
-                        .filter(variant -> variant.id() != null && variant.id().equals(variant_id))
-                        .findFirst()
-                        .map(product::variantOnlyImageUrls)
-                        .filter(urls -> !urls.isEmpty())
-                        .map(urls -> urls.get(0));
+            if (personalizationLabel() != null) {
+                Optional<String> ownImage = ownVariantImage(product);
                 if (ownImage.isPresent()) {
                     return ownImage.get();
                 }
@@ -99,6 +135,19 @@ public record MedusaCart(
                 return thumbnail;
             }
             return product != null ? product.imageForCard() : null;
+        }
+
+        /**
+         * Whether previewImageUrl() above is actually showing this item's own personalized
+         * variant image (not some generic fallback) - i.e. whether cart.html should additionally
+         * overlay the live Rückennummer/Name on top of it, exactly like the product detail page
+         * does for its own matching thumbnail (see shop.js's personalizationImageUrl/
+         * setActivePhoto()). False for a personalized item whose variant doesn't (yet) have its
+         * own image set up in Medusa either - the overlay would otherwise sit on top of the
+         * unrelated regular front view, which is wrong (see previewImageUrl()'s own javadoc).
+         */
+        public boolean showsPersonalizedImage(MedusaProduct product) {
+            return personalizationLabel() != null && ownVariantImage(product).isPresent();
         }
 
         /**
