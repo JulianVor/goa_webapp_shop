@@ -143,23 +143,34 @@ if (form) {
 
     // Live Rückennummer/Name overlay, built from per-digit images (not plain text - each digit
     // PNG has its own textured fill) plus the name as real text in the Anton webfont. Just an
-    // approximation for the customer to check their spelling, not print-ready artwork.
-    function updateTrikotPreview() {
-        if (!previewNumber || !previewName) return;
-        previewNumber.replaceChildren();
-        const digits = (numberInput?.value ?? '').replace(/[^0-9]/g, '').slice(0, 2);
+    // approximation for the customer to check their spelling, not print-ready artwork. Rendered
+    // twice in lockstep - once full-size on the main photo (previewNumber/previewName), and once
+    // "-mini" sized inside the matching thumbnail (see updateGallery() below) so the customer's
+    // live edits are visible there too, not just on the big photo above it.
+    function renderDigits(container, digits) {
+        if (!container) return;
+        container.replaceChildren();
         for (const digit of digits) {
             const img = document.createElement('img');
             img.src = '/img/trikot/zahlen/' + digit + '.png';
             img.alt = '';
-            // The digit's rendered width (needed for fitTrikotPreviewName()'s max-width) isn't
+            // The digit's rendered width (needed for fitTrikotPreviews()'s max-width) isn't
             // known until it has actually loaded and the browser can apply its "height: 100%;
             // width: auto" sizing - re-fit once that happens, not just right after insertion.
-            img.addEventListener('load', fitTrikotPreviewName);
-            previewNumber.appendChild(img);
+            img.addEventListener('load', fitTrikotPreviews);
+            container.appendChild(img);
         }
-        previewName.textContent = nameInput?.value ?? '';
-        fitTrikotPreviewName();
+    }
+
+    function updateTrikotPreview() {
+        const digits = (numberInput?.value ?? '').replace(/[^0-9]/g, '').slice(0, 2);
+        const name = nameInput?.value ?? '';
+        renderDigits(previewNumber, digits);
+        if (previewName) previewName.textContent = name;
+        renderDigits(thumbsStrip?.querySelector('.trikot-preview-number-mini'), digits);
+        const miniName = thumbsStrip?.querySelector('.trikot-preview-name-mini');
+        if (miniName) miniName.textContent = name;
+        fitTrikotPreviews();
     }
 
     /**
@@ -171,21 +182,29 @@ if (form) {
      * currently shown - so this always scales up from a single digit's measured width (digits
      * aren't perfectly uniform width, but close enough for this preview) rather than using
      * previewNumber's own current width directly. Measured in the DOM rather than computed,
-     * since it depends on the browser's actual font metrics for the current name text.
+     * since it depends on the browser's actual font metrics for the current name text - run once
+     * for the main overlay and once for the mini one in the thumbnail, since each has its own
+     * independent cqw sizing (see shop.css) and so can need a different shrink factor.
      */
-    function fitTrikotPreviewName() {
-        if (!previewNumber || !previewName) return;
-        previewName.style.fontSize = '';
-        const digitCount = previewNumber.children.length;
+    function fitPreviewName(numberEl, nameEl) {
+        if (!numberEl || !nameEl) return;
+        nameEl.style.fontSize = '';
+        const digitCount = numberEl.children.length;
         if (digitCount === 0) return;
-        const maxWidth = (previewNumber.getBoundingClientRect().width / digitCount) * 2;
-        const naturalWidth = previewName.scrollWidth;
+        const maxWidth = (numberEl.getBoundingClientRect().width / digitCount) * 2;
+        const naturalWidth = nameEl.scrollWidth;
         if (maxWidth > 0 && naturalWidth > maxWidth) {
-            const defaultSize = parseFloat(getComputedStyle(previewName).fontSize);
-            previewName.style.fontSize = (defaultSize * maxWidth / naturalWidth) + 'px';
+            const defaultSize = parseFloat(getComputedStyle(nameEl).fontSize);
+            nameEl.style.fontSize = (defaultSize * maxWidth / naturalWidth) + 'px';
         }
     }
-    window.addEventListener('resize', fitTrikotPreviewName);
+    function fitTrikotPreviews() {
+        fitPreviewName(previewNumber, previewName);
+        fitPreviewName(
+            thumbsStrip?.querySelector('.trikot-preview-number-mini'),
+            thumbsStrip?.querySelector('.trikot-preview-name-mini'));
+    }
+    window.addEventListener('resize', fitTrikotPreviews);
 
     // A variant can have its own image(s) in Medusa (e.g. each Trikot Größe × Ausführung
     // combination its own back print). matched.images here already excludes anything also in
@@ -214,6 +233,18 @@ if (form) {
                 img.alt = '';
                 img.loading = 'lazy';
                 link.appendChild(img);
+                // The mini personalization overlay (see updateTrikotPreview()) belongs on
+                // whichever thumbnail shows the same image as the live overlay on the main
+                // photo - reuses the very same CSS classes as that one (shop.css's percentages
+                // are cqw-based, so they scale correctly to this much smaller thumbnail too),
+                // "-mini" only marks it for updateTrikotPreview()/fitTrikotPreviews() to find.
+                if (url === personalizationImageUrl) {
+                    const miniNumber = document.createElement('div');
+                    miniNumber.className = 'trikot-preview-number trikot-preview-number-mini';
+                    const miniName = document.createElement('div');
+                    miniName.className = 'trikot-preview-name trikot-preview-name-mini';
+                    link.append(miniNumber, miniName);
+                }
                 thumbsStrip.appendChild(link);
             });
             thumbsStrip.hidden = urls.length <= 1;
@@ -263,9 +294,11 @@ if (form) {
         // of an unrelated image.
         const showsOwnImage = Boolean(matched?.images?.length);
         personalizationImageUrl = (needsPersonalization && showsOwnImage) ? matched.images[0] : null;
-        if (needsPersonalization) updateTrikotPreview();
 
+        // updateGallery() first: it (re)builds the thumbnail strip, including the mini overlay
+        // placeholder elements updateTrikotPreview() below needs to already exist to fill in.
         updateGallery(matched);
+        if (needsPersonalization) updateTrikotPreview();
     }
     form.addEventListener('change', event => {
         updateSelection();

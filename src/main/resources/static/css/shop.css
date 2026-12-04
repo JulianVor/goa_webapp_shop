@@ -118,7 +118,12 @@ h2 { font-size: clamp(1.65rem, 2.7vw, 2.25rem); }
 }
 .thumbs, .choices { display: flex; flex-wrap: wrap; gap: .6rem; }
 .thumbs { margin-top: .75rem; }
-.thumbs a { padding: 3px; border: 2px solid transparent; border-radius: .3rem; }
+/* position/container-type: so a matching thumbnail can carry its own mini personalization
+   overlay (see shop.js updateTrikotPreview()) - reuses .trikot-preview-number/-name's own cqw-
+   based sizing as-is, scaled down automatically since it's relative to THIS (much smaller)
+   container instead of .detail-media. Flex items (.thumbs is display:flex) are always
+   block-level regardless of <a>'s own default "inline", so container-type applies here fine. */
+.thumbs a { position: relative; container-type: inline-size; overflow: hidden; padding: 3px; border: 2px solid transparent; border-radius: .3rem; }
 .thumbs a[aria-current=true] { border-color: var(--color-heading); }
 .thumbs img { width: 3.5rem; height: 3.5rem; background: #f6f4f0; object-fit: contain; }
 .purchase { min-width: 0; overflow-wrap: anywhere; }
