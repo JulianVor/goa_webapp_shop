@@ -443,6 +443,40 @@ public record MedusaProduct(
         return raw instanceof String value && !value.isBlank() ? value : null;
     }
 
+    /**
+     * Pre-fills a personalizable variant's Rückennummer/Name fields with a suggested default
+     * (e.g. this Trikot's "27"/"Heimfeld") that the customer can still freely change before
+     * adding to cart - same deliberate plain-metadata choice as material()/manufacturer() above:
+     * set per product in the Medusa Admin's "Metadata" section as
+     * {"default_rueckennummer": "27", "default_rueckenname": "Heimfeld"}. Blank/missing on
+     * either key just leaves that one field empty, as before this existed - no effect on a
+     * product that doesn't set it.
+     */
+    public String defaultRueckennummer() {
+        return metadataAsString("default_rueckennummer");
+    }
+
+    public String defaultRueckenname() {
+        return metadataAsString("default_rueckenname");
+    }
+
+    /** Like material()/manufacturer() above, but also accepts a bare JSON number (e.g. an admin
+     * typing 27 instead of "27" for default_rueckennummer) - everywhere else metadata is read
+     * as text, but a Rückennummer is the one case an admin would plausibly type as a number. */
+    private String metadataAsString(String key) {
+        if (metadata == null) {
+            return null;
+        }
+        Object raw = metadata.get(key);
+        if (raw instanceof String value && !value.isBlank()) {
+            return value;
+        }
+        if (raw instanceof Number number) {
+            return String.valueOf(number);
+        }
+        return null;
+    }
+
     private OffsetDateTime metadataDate(String key) {
         Object raw = metadata == null ? null : metadata.get(key);
         if (!(raw instanceof String value) || value.isBlank()) {

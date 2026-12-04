@@ -121,13 +121,20 @@
                     <p id="combination-message" class="flash-error" role="alert" hidden></p>
                 </th:block>
 
+                <!-- th:value (not a hardcoded default here) - a suggested starting point the
+                     customer can freely overwrite, configured per product in Medusa Admin
+                     (Metadata: default_rueckennummer/default_rueckenname) - see
+                     MedusaProduct.defaultRueckennummer()/defaultRueckenname(). Empty/unset on a
+                     product that doesn't configure it, same as before this existed. -->
                 <fieldset id="personalization-fields" class="personalization-fields" hidden>
                     <legend>Personalisierung</legend>
                     <label>Rückennummer
-                        <input type="number" name="rueckennummer" min="0" max="99" id="personalization-number"/>
+                        <input type="number" name="rueckennummer" min="0" max="99" id="personalization-number"
+                               th:value="${product.defaultRueckennummer()}"/>
                     </label>
                     <label>Name
-                        <input type="text" name="rueckenname" maxlength="20" id="personalization-name"/>
+                        <input type="text" name="rueckenname" maxlength="20" id="personalization-name"
+                               th:value="${product.defaultRueckenname()}"/>
                     </label>
                 </fieldset>
                 <button type="submit" class="btn buy" th:disabled="${product.isSoldOut()}"

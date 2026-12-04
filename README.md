@@ -116,6 +116,13 @@ Flock vs. individuell mit Rückennummer und Name - gilt eine bewusste Aufteilung
   ein dauerhaft "required" Feld in einem versteckten Fieldset hätte sonst "In den
   Warenkorb" für **jedes** Produkt blockiert, da ein verstecktes Pflichtfeld die
   Formular-Validierung trotzdem nicht umgeht, wie sich testen lässt).
+  Die beiden Felder können optional mit einem **Vorschlag** vorausgefüllt werden, den der
+  Kunde frei überschreiben kann - z.B. "27"/"Heimfeld" fürs Heimtrikot. Dafür in Medusa Admin
+  unter dem Produkt → Metadata `default_rueckennummer`/`default_rueckenname` setzen (gleiches
+  Prinzip wie `material`/`manufacturer` oben) - siehe
+  `MedusaProduct.defaultRueckennummer()`/`defaultRueckenname()`. Ohne diese Metadata bleiben
+  die Felder wie bisher leer.
+
   Diese Metadata wandert unverändert von Cart-Item zu Order-Item durch (Medusas eigene
   `completeCartWorkflow`) und erscheint:
   - im Warenkorb des Kunden (`cart.html`) und in der Bestellbestätigungsmail, zur eigenen

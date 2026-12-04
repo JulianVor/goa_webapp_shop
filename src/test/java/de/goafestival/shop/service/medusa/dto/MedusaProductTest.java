@@ -278,4 +278,29 @@ class MedusaProductTest {
 
         assertEquals("https://example.com/thumb.png", product.initialCoverImageUrl());
     }
+
+    @Test
+    void defaultRueckennummerAndRueckennameComeFromMetadata() {
+        var product = new MedusaProduct("trikot", "Trikot", null, null, null, List.of(), List.of(), List.of(),
+                Map.of("default_rueckennummer", "27", "default_rueckenname", "Heimfeld"));
+
+        assertEquals("27", product.defaultRueckennummer());
+        assertEquals("Heimfeld", product.defaultRueckenname());
+    }
+
+    @Test
+    void defaultRueckennummerAcceptsABareJsonNumberTooNotOnlyAQuotedString() {
+        var product = new MedusaProduct("trikot", "Trikot", null, null, null, List.of(), List.of(), List.of(),
+                Map.of("default_rueckennummer", 27));
+
+        assertEquals("27", product.defaultRueckennummer());
+    }
+
+    @Test
+    void defaultRueckennummerAndRueckennameAreNullWithoutMetadata() {
+        var product = new MedusaProduct("shirt", "Shirt", null, null, null, List.of(), List.of(), List.of(), null);
+
+        assertNull(product.defaultRueckennummer());
+        assertNull(product.defaultRueckenname());
+    }
 }
