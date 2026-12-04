@@ -264,6 +264,20 @@ erscheint. Zeigt das zweite Bild das Produkt dann immer noch kleiner/mit mehr Le
 als das erste, liegt das am Foto selbst (z.B. weiter herausgezoomt) - das lässt sich nur
 durch einen enger zugeschnittenen Upload im Medusa Admin beheben, nicht per CSS.
 
+## Hover-Zoom auf dem Produktbild
+
+Auf der Produktdetailseite vergrößert sich das Hauptbild beim Drüberhovern (nur Desktop mit
+Maus, `@media (hover: hover) and (pointer: fine)` in `shop.css` - ein Touchscreen hat kein
+echtes Hover, der Zoom würde sonst nach einem Tap einfach vergrößert hängen bleiben, ohne
+Möglichkeit, per "Mauszeiger" wieder wegzubewegen). Gezoomt wird dabei genau auf die Stelle,
+an der sich der Mauszeiger gerade befindet - `shop.js` setzt bei jeder `mousemove` über
+`.detail-media` das `transform-origin` des Bilds auf die relative Cursor-Position (in %),
+`.detail-media`s eigenes `overflow: hidden` (siehe `.card-media`/`.detail-media`/`.line-photo`
+weiter oben) schneidet das vergrößerte Bild dabei sauber auf den Rahmen zu, statt über die
+Seite hinauszulaufen. Funktioniert unabhängig vom Kaufformular (auch für ein Produkt ganz
+ohne Varianten) und übersteht jeden Varianten-/Bildwechsel, weil `#product-photo` dabei nie
+neu erzeugt wird, nur sein `src` ändert sich (siehe `updateGallery()`).
+
 ## Styles von goa_webapp
 
 Zwei getrennte Mechanismen, je nachdem wie oft sich die Sache ändert:

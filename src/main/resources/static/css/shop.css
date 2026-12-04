@@ -102,6 +102,16 @@ h2 { font-size: clamp(1.65rem, 2.7vw, 2.25rem); }
 .cart-panel, .reading-panel { max-width: 46rem; }
 .back-link { margin-bottom: .7rem; font-size: .95rem; }
 .detail-media { aspect-ratio: 1; border-radius: .3rem; }
+/* Hover-zoom on the main product photo, centered on wherever the mouse actually is (shop.js
+   sets transform-origin on mousemove) - .detail-media's own "overflow: hidden" (see
+   .card-media/.detail-media/.line-photo above) clips the scaled-up image to the frame instead
+   of letting it spill over the page. Desktop-only (hover: hover + pointer: fine) - a touchscreen
+   has no real hover state, so this would otherwise just leave the image stuck zoomed in after a
+   tap with no way to "move the cursor" to pan it. */
+@media (hover: hover) and (pointer: fine) {
+    .detail-media img#product-photo { cursor: zoom-in; transition: transform .15s ease-out; }
+    .detail-media:hover img#product-photo { transform: scale(2); }
+}
 .thumbs, .choices { display: flex; flex-wrap: wrap; gap: .6rem; }
 .thumbs { margin-top: .75rem; }
 .thumbs a { padding: 3px; border: 2px solid transparent; border-radius: .3rem; }

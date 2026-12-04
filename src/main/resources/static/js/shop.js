@@ -31,6 +31,23 @@ if (gallery) {
     });
 }
 
+// Hover-zoom on the main product photo (shop.css does the actual scaling on hover - desktop
+// only, see its own comment there) - this just keeps transform-origin tracking the cursor, so
+// the zoomed-in area is always wherever the mouse actually is, not a fixed center point.
+// #product-photo itself is never recreated (only its src changes, see updateGallery() below),
+// so one listener here, independent of the purchase form, covers every variant switch too -
+// also runs for a product with no variants/purchase form at all (just a photo, no options).
+const detailMedia = document.querySelector('.detail-media');
+const productPhotoForZoom = document.getElementById('product-photo');
+if (detailMedia && productPhotoForZoom) {
+    detailMedia.addEventListener('mousemove', event => {
+        const rect = detailMedia.getBoundingClientRect();
+        const x = ((event.clientX - rect.left) / rect.width) * 100;
+        const y = ((event.clientY - rect.top) / rect.height) * 100;
+        productPhotoForZoom.style.transformOrigin = `${x}% ${y}%`;
+    });
+}
+
 const form = document.querySelector('.purchase-form');
 if (form) {
     // Every variant's id/stock/personalization-need/option-values/own-images - see
