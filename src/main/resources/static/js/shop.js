@@ -74,6 +74,20 @@ if (detailMedia && detailMediaStage) {
 
 const form = document.querySelector('.purchase-form');
 if (form) {
+    // Browsers can restore a radio's checked state from a PREVIOUS visit to this exact URL on a
+    // simple reload, overriding whatever the server actually rendered this time -
+    // autocomplete="off" on the form (see product-detail.html) is meant to prevent this but
+    // isn't reliably honored by every browser for radio/checkbox restoration specifically
+    // (confirmed still happening in Firefox even with it set). Restoration only touches the
+    // live "checked" PROPERTY, never the original "checked" HTML ATTRIBUTE Thymeleaf rendered -
+    // so forcing every radio's property back to match its own attribute here, before resolving
+    // the initial selection below, reliably undoes it regardless of which browser mechanism
+    // caused it. Without this, the page could show the server's correct default photo for an
+    // instant and then "jump" to whatever variant the browser restored instead.
+    for (const radio of form.querySelectorAll('input[type="radio"]')) {
+        radio.checked = radio.hasAttribute('checked');
+    }
+
     // Every variant's id/stock/personalization-need/option-values/own-images - see
     // StorefrontController.variantDataJson(). Always present once there's at least one variant.
     const variantDataEl = document.getElementById('variant-data');
