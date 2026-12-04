@@ -68,7 +68,15 @@
                     <dd th:each="variant : ${variants}" th:if="${variant.sku() != null}" th:attr="data-sku-for=${variant.id()}" hidden th:text="${variant.sku()}"></dd>
                 </div>
             </dl>
-            <form class="purchase-form" th:unless="${#lists.isEmpty(variants)}" th:action="@{/warenkorb/hinzufuegen}" method="post">
+            <!-- autocomplete="off": without it, browsers restore whichever Größe/Ausführung
+                 radio the customer last picked on a PREVIOUS visit to this exact URL (a native
+                 browser form-state-restore quirk, independent of the server-rendered "checked"
+                 attribute) - overriding the server's default-variant selection right after load,
+                 which then visibly swaps the main photo to that other variant's image a moment
+                 later (looks like a random "jump to another image" on page open, not tied to
+                 any actual click - the actual variant CHANGE jump, handled in shop.js's form
+                 "change" listener, is unrelated and still wanted). -->
+            <form class="purchase-form" autocomplete="off" th:unless="${#lists.isEmpty(variants)}" th:action="@{/warenkorb/hinzufuegen}" method="post">
                 <input type="hidden" name="productId" th:value="${product.id()}"/>
                 <!-- Every variant's id/stock/personalization-need/option-values/own-images, read
                      by shop.js for: resolving the multi-option picker below, toggling the
