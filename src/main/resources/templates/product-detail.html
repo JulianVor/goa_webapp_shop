@@ -12,16 +12,22 @@
     <div class="product-detail">
         <div class="gallery" th:with="gallery=${product.genericImages()}, cover=${product.initialCoverImageUrl()}">
             <div class="detail-media">
-                <img th:if="${cover}" id="product-photo" th:src="${cover}" th:alt="${product.title()}"/>
+                <!-- Photo + personalization overlay share this one wrapper so shop.css's
+                     hover-zoom can scale/pan them together as a single unit (see its own
+                     comment) - without it, the overlay stayed at its original size/position
+                     while only the photo magnified underneath it, visibly drifting apart. -->
+                <div class="detail-media-stage" th:if="${cover}">
+                    <img id="product-photo" th:src="${cover}" th:alt="${product.title()}"/>
+                    <!-- Live Rückennummer/Name overlay (e.g. a Trikot) - positioned to match the
+                         selected variant's own image (see shop.js updateGallery()). Only visible
+                         while the selected variant needsPersonalization() AND actually has its own
+                         image currently shown - never over this product's general gallery image,
+                         which is what's shown instead for a personalizable variant that doesn't
+                         (yet) have its own image set up in Medusa (see updateSelection()). -->
+                    <div class="trikot-preview-number" id="trikot-preview-number" hidden></div>
+                    <div class="trikot-preview-name" id="trikot-preview-name" hidden></div>
+                </div>
                 <span class="image-missing" th:unless="${cover}">Produktbild folgt</span>
-                <!-- Live Rückennummer/Name overlay (e.g. a Trikot) - positioned to match the
-                     selected variant's own image (see shop.js updateGallery()). Only visible
-                     while the selected variant needsPersonalization() AND actually has its own
-                     image currently shown - never over this product's general gallery image,
-                     which is what's shown instead for a personalizable variant that doesn't
-                     (yet) have its own image set up in Medusa (see updateSelection()). -->
-                <div class="trikot-preview-number" id="trikot-preview-number" hidden></div>
-                <div class="trikot-preview-name" id="trikot-preview-name" hidden></div>
             </div>
             <!-- Always rendered (even with 0/1 images) so shop.js can read the product's generic
                  thumbs at init and append/remove the selected variant's own ones on top of them -

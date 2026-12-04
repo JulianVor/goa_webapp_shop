@@ -102,15 +102,19 @@ h2 { font-size: clamp(1.65rem, 2.7vw, 2.25rem); }
 .cart-panel, .reading-panel { max-width: 46rem; }
 .back-link { margin-bottom: .7rem; font-size: .95rem; }
 .detail-media { aspect-ratio: 1; border-radius: .3rem; }
+/* Fills .detail-media exactly (same box the photo/overlay percentages below are calibrated
+   against) - exists purely so hover-zoom (below) can scale photo + personalization overlay
+   together as one unit instead of each drifting at its own size/position. */
+.detail-media-stage { position: relative; width: 100%; height: 100%; }
 /* Hover-zoom on the main product photo, centered on wherever the mouse actually is (shop.js
    sets transform-origin on mousemove) - .detail-media's own "overflow: hidden" (see
-   .card-media/.detail-media/.line-photo above) clips the scaled-up image to the frame instead
+   .card-media/.detail-media/.line-photo above) clips the scaled-up stage to the frame instead
    of letting it spill over the page. Desktop-only (hover: hover + pointer: fine) - a touchscreen
    has no real hover state, so this would otherwise just leave the image stuck zoomed in after a
    tap with no way to "move the cursor" to pan it. */
 @media (hover: hover) and (pointer: fine) {
-    .detail-media img#product-photo { cursor: zoom-in; transition: transform .15s ease-out; }
-    .detail-media:hover img#product-photo { transform: scale(2); }
+    .detail-media-stage { cursor: zoom-in; transition: transform .15s ease-out; }
+    .detail-media:hover .detail-media-stage { transform: scale(2); }
 }
 .thumbs, .choices { display: flex; flex-wrap: wrap; gap: .6rem; }
 .thumbs { margin-top: .75rem; }

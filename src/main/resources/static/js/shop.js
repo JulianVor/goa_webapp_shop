@@ -19,14 +19,35 @@ for (const quantityForm of document.querySelectorAll('.quantity-form')) {
     quantityForm.addEventListener('change', () => quantityForm.requestSubmit());
 }
 
-const gallery = document.querySelector('.thumbs');
-if (gallery) {
-    gallery.addEventListener('click', event => {
+const productPhoto = document.getElementById('product-photo');
+const thumbsStrip = document.querySelector('.thumbs');
+const previewNumber = document.getElementById('trikot-preview-number');
+const previewName = document.getElementById('trikot-preview-name');
+// The exact image URL the live Rückennummer/Name overlay belongs to (the selected variant's
+// own back-view image, set by the purchase-form below) - null on any product without
+// personalization, or whenever some OTHER image is the one actually shown. Shared with the
+// thumbnail click handler below (via setActivePhoto()) so the overlay only ever appears on top
+// of that one image, never any other gallery/variant photo the customer manually clicks to.
+let personalizationImageUrl = null;
+
+/** Shows `url` as the main photo and keeps the personalization overlay in sync with it - shared
+ * by the automatic variant-driven gallery update and manual thumbnail clicks below, so neither
+ * path can leave the overlay shown over the wrong image (see personalizationImageUrl above). */
+function setActivePhoto(url) {
+    if (!productPhoto) return;
+    productPhoto.src = url;
+    const showOverlay = Boolean(url) && url === personalizationImageUrl;
+    if (previewNumber) previewNumber.hidden = !showOverlay;
+    if (previewName) previewName.hidden = !showOverlay;
+}
+
+if (thumbsStrip) {
+    thumbsStrip.addEventListener('click', event => {
         const thumb = event.target.closest('a');
         if (!thumb || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
-        document.getElementById('product-photo').src = thumb.href;
-        gallery.querySelector('[aria-current]')?.removeAttribute('aria-current');
+        setActivePhoto(thumb.href);
+        thumbsStrip.querySelector('[aria-current]')?.removeAttribute('aria-current');
         thumb.setAttribute('aria-current', 'true');
     });
 }
@@ -34,17 +55,20 @@ if (gallery) {
 // Hover-zoom on the main product photo (shop.css does the actual scaling on hover - desktop
 // only, see its own comment there) - this just keeps transform-origin tracking the cursor, so
 // the zoomed-in area is always wherever the mouse actually is, not a fixed center point.
-// #product-photo itself is never recreated (only its src changes, see updateGallery() below),
+// Targets .detail-media-stage (photo + personalization overlay together, see shop.css) rather
+// than #product-photo alone, so a currently-shown overlay zooms/pans in lockstep with the photo
+// instead of staying at its original size/position while the photo underneath it magnifies.
+// #product-photo itself is never recreated (only its src changes, see setActivePhoto() above),
 // so one listener here, independent of the purchase form, covers every variant switch too -
 // also runs for a product with no variants/purchase form at all (just a photo, no options).
 const detailMedia = document.querySelector('.detail-media');
-const productPhotoForZoom = document.getElementById('product-photo');
-if (detailMedia && productPhotoForZoom) {
+const detailMediaStage = document.querySelector('.detail-media-stage');
+if (detailMedia && detailMediaStage) {
     detailMedia.addEventListener('mousemove', event => {
         const rect = detailMedia.getBoundingClientRect();
         const x = ((event.clientX - rect.left) / rect.width) * 100;
         const y = ((event.clientY - rect.top) / rect.height) * 100;
-        productPhotoForZoom.style.transformOrigin = `${x}% ${y}%`;
+        detailMediaStage.style.transformOrigin = `${x}% ${y}%`;
     });
 }
 
@@ -58,10 +82,6 @@ if (form) {
     const combinationMessage = document.getElementById('combination-message');
     const submitButton = form.querySelector('button[type="submit"]');
     const productSoldOut = submitButton?.dataset.productSoldOut === 'true';
-    const productPhoto = document.getElementById('product-photo');
-    const thumbsStrip = document.querySelector('.thumbs');
-    const previewNumber = document.getElementById('trikot-preview-number');
-    const previewName = document.getElementById('trikot-preview-name');
     const numberInput = document.getElementById('personalization-number');
     const nameInput = document.getElementById('personalization-name');
 
@@ -198,7 +218,7 @@ if (form) {
             });
             thumbsStrip.hidden = urls.length <= 1;
         }
-        productPhoto.src = activeUrl;
+        setActivePhoto(activeUrl);
     }
 
     function updateSelection() {
@@ -237,10 +257,12 @@ if (form) {
         // actually shown whenever a personalizable variant doesn't (yet) have its own image set
         // up in Medusa. The personalization fields themselves stay available regardless (the
         // order still needs the Rückennummer/Name either way), just not this visual preview.
+        // setActivePhoto() (called via updateGallery() below) is what actually shows/hides it,
+        // by comparing whatever photo ends up displayed against this exact URL - so clicking any
+        // OTHER thumbnail afterwards correctly hides it again instead of leaving it stuck on top
+        // of an unrelated image.
         const showsOwnImage = Boolean(matched?.images?.length);
-        const showPreviewOverlay = needsPersonalization && showsOwnImage;
-        if (previewNumber) previewNumber.hidden = !showPreviewOverlay;
-        if (previewName) previewName.hidden = !showPreviewOverlay;
+        personalizationImageUrl = (needsPersonalization && showsOwnImage) ? matched.images[0] : null;
         if (needsPersonalization) updateTrikotPreview();
 
         updateGallery(matched);
