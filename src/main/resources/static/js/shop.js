@@ -122,15 +122,21 @@ if (form) {
 
     /**
      * The name's font-size shrinks - but never grows past its CSS default (7.2cqw, see
-     * shop.css) - just enough that its full width never exceeds the Rückennummer digits'
-     * rendered width next to it, the maximum text width asked for. Measured in the DOM rather
-     * than computed, since it depends on both the browser's actual font metrics for the
-     * current text and how many Rückennummer digits are currently shown (1 vs. 2).
+     * shop.css) - just enough that its full width never exceeds the width of TWO Rückennummer
+     * digits, a fixed layout constraint (matches the real printed Trikot artwork) - NOT "however
+     * many digits happen to be typed so far". A one-digit Rückennummer (e.g. "3") must still cap
+     * the name at two digits' width, not shrink it down further just because only one digit is
+     * currently shown - so this always scales up from a single digit's measured width (digits
+     * aren't perfectly uniform width, but close enough for this preview) rather than using
+     * previewNumber's own current width directly. Measured in the DOM rather than computed,
+     * since it depends on the browser's actual font metrics for the current name text.
      */
     function fitTrikotPreviewName() {
         if (!previewNumber || !previewName) return;
         previewName.style.fontSize = '';
-        const maxWidth = previewNumber.getBoundingClientRect().width;
+        const digitCount = previewNumber.children.length;
+        if (digitCount === 0) return;
+        const maxWidth = (previewNumber.getBoundingClientRect().width / digitCount) * 2;
         const naturalWidth = previewName.scrollWidth;
         if (maxWidth > 0 && naturalWidth > maxWidth) {
             const defaultSize = parseFloat(getComputedStyle(previewName).fontSize);
@@ -199,13 +205,30 @@ if (form) {
         if (personalization) personalization.hidden = !needsPersonalization;
         if (numberInput) numberInput.required = needsPersonalization;
         if (nameInput) nameInput.required = needsPersonalization;
-        if (previewNumber) previewNumber.hidden = !needsPersonalization;
-        if (previewName) previewName.hidden = !needsPersonalization;
+
+        // The live overlay only makes sense on top of THIS variant's own image (e.g. the
+        // Trikot's blank back template) - not the general gallery's front view, which is what's
+        // actually shown whenever a personalizable variant doesn't (yet) have its own image set
+        // up in Medusa. The personalization fields themselves stay available regardless (the
+        // order still needs the Rückennummer/Name either way), just not this visual preview.
+        const showsOwnImage = Boolean(matched?.images?.length);
+        const showPreviewOverlay = needsPersonalization && showsOwnImage;
+        if (previewNumber) previewNumber.hidden = !showPreviewOverlay;
+        if (previewName) previewName.hidden = !showPreviewOverlay;
         if (needsPersonalization) updateTrikotPreview();
 
         updateGallery(matched);
     }
-    form.addEventListener('change', updateSelection);
+    form.addEventListener('change', event => {
+        updateSelection();
+        // Jump the photo back into view on an actual variant switch (Größe/Ausführung radios) -
+        // not on every form change, which would also fire while typing into the
+        // Rückennummer/Name fields (annoying: those sit right below the photo already) or
+        // changing quantity.
+        if (event.target.type === 'radio') {
+            document.querySelector('.detail-media')?.scrollIntoView({behavior: 'smooth', block: 'nearest'});
+        }
+    });
     window.addEventListener('pageshow', updateSelection);
     updateSelection();
 

@@ -186,7 +186,11 @@ Produktseite immer alle Bilder angezeigt wurden (siehe `MedusaStoreClient.getPro
 
 Während der Kunde Rückennummer/Name eintippt, erscheint die Live-Vorschau **direkt auf
 diesem Bild** (nicht mehr separat darunter) - reines Frontend, kein Server-Rendering,
-aktualisiert sich bei jedem Tastendruck:
+aktualisiert sich bei jedem Tastendruck. Sie erscheint dabei ausschließlich, während auch
+wirklich das eigene Bild der gewählten Variante angezeigt wird (nicht z.B. das allgemeine
+Vorderseiten-Foto, das stattdessen angezeigt würde, falls für eine personalisierbare
+Variante noch kein eigenes Bild in Medusa hinterlegt ist) - siehe `updateSelection()` in
+`shop.js`.
 
 - **Die Rückennummer** wird aus einzelnen Ziffern-Bildern zusammengesetzt
   (`static/img/trikot/zahlen/0.png` … `9.png`, je eine PNG mit der speziellen Textur-Füllung
@@ -195,10 +199,13 @@ aktualisiert sich bei jedem Tastendruck:
   `static/fonts/Anton-Regular.ttf`, Farbe `#D9B974`), nicht als Bild - funktioniert also für
   jeden beliebigen eingetippten Namen. Die Schriftgröße ist standardmäßig fix (7.2cqw,
   dieselbe Größe wie bisher), schrumpft aber automatisch (`fitTrikotPreviewName()` in
-  `shop.js`), sobald der Name sonst breiter als die Rückennummer würde - die maximale
-  Textbreite ist exakt die aktuell gerenderte Breite der ein oder zwei Nummern-Ziffern,
-  in der Praxis per Bounding-Box gemessen statt geschätzt (abhängig von echten
-  Font-Metriken und ob gerade 1 oder 2 Ziffern angezeigt werden).
+  `shop.js`), sobald der Name sonst breiter würde als die Rückennummer. Die maximale
+  Textbreite ist dabei fest die Breite von **zwei** Nummern-Ziffern, nicht einer - auch
+  bei einer einstelligen Rückennummer darf der Name also so breit wie zwei Ziffern werden
+  (entspricht dem echten Trikot-Artwork), nicht nur so breit wie die eine tatsächlich
+  angezeigte Ziffer. In der Praxis wird dafür die Breite der aktuell angezeigten Ziffer(n)
+  gemessen (abhängig von echten Font-Metriken) und bei nur einer Ziffer auf zwei
+  hochgerechnet, statt die Vorlage für zwei Ziffern separat zu messen.
 
 Die genaue Position/Größe von Nummer und Name (`.trikot-preview-number`/`.trikot-preview-name`
 in `shop.css`, positioniert über `.detail-media`) wurde nicht geschätzt, sondern durch
@@ -215,6 +222,12 @@ Vorbestellungen-Seite) umsetzt. Die Overlay-Positionierung selbst bleibt auf die
 Trikot-Layout kalibriert - ein zweites personalisierbares Produkt mit anderem
 Rückseiten-Layout bräuchte eine eigene Kalibrierung (das Bild selbst kommt aber jetzt
 korrekt aus Medusa statt hart codiert zu sein).
+
+Ändert der Kunde die Größe/Ausführung-Auswahl (nicht beim Eintippen von Rückennummer/Name
+oder bei der Mengenauswahl), scrollt das Produktbild automatisch wieder in den sichtbaren
+Bereich (`.detail-media.scrollIntoView(...)` in `shop.js`) - gerade auf dem Handy ist die
+Options-Auswahl oft weiter unten auf der Seite, ohne das müsste man nach jeder Auswahl
+manuell wieder hochscrollen, um das aktualisierte Bild/die Vorschau überhaupt zu sehen.
 
 ### "Personalisierbar"-Badge in der Übersicht
 

@@ -14,10 +14,12 @@
             <div class="detail-media">
                 <img th:if="${cover}" id="product-photo" th:src="${cover}" th:alt="${product.title()}"/>
                 <span class="image-missing" th:unless="${cover}">Produktbild folgt</span>
-                <!-- Live Rückennummer/Name overlay (e.g. a Trikot) - positioned over whichever
-                     image is currently shown (the selected variant's own image if it has one,
-                     see shop.js updateGallery(), otherwise this product's own gallery
-                     image above). Only visible while the selected variant needsPersonalization(). -->
+                <!-- Live Rückennummer/Name overlay (e.g. a Trikot) - positioned to match the
+                     selected variant's own image (see shop.js updateGallery()). Only visible
+                     while the selected variant needsPersonalization() AND actually has its own
+                     image currently shown - never over this product's general gallery image,
+                     which is what's shown instead for a personalizable variant that doesn't
+                     (yet) have its own image set up in Medusa (see updateSelection()). -->
                 <div class="trikot-preview-number" id="trikot-preview-number" hidden></div>
                 <div class="trikot-preview-name" id="trikot-preview-name" hidden></div>
             </div>

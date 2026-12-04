@@ -135,7 +135,7 @@ h2 { font-size: clamp(1.65rem, 2.7vw, 2.25rem); }
 }
 /* Live Rückennummer/Name overlay (e.g. a Trikot) - rendered directly over whichever image
    is currently shown in .detail-media (the selected variant's own image if Medusa has one
-   for it, see shop.js updateVariantImage(), otherwise this product's own gallery image) -
+   for it, see shop.js updateGallery(), otherwise this product's own gallery image) -
    a flat approximation for the customer to check their spelling/number, not pixel-exact
    print artwork. .detail-media is already a square (aspect-ratio: 1, see above), matching
    the 1200x1200 Trikot back-print images this was calibrated against; a variant image with
