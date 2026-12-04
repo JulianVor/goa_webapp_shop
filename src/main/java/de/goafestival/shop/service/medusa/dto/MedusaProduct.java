@@ -125,6 +125,22 @@ public record MedusaProduct(
     }
 
     /**
+     * Whether this product could ever show more than one image on its detail page, across
+     * every variant - NOT just "does genericImages() have more than one", which for a
+     * multi-option product (no pre-selected variant, see defaultVariant()) would otherwise make
+     * product-detail.html render its thumbnail strip hidden before any variant is picked, only
+     * for shop.js to un-hide it right after once one with its own image is chosen - a confusing
+     * flicker instead of the strip just staying put throughout (shop.js's own updateGallery()
+     * applies this same "could ever" rule client-side, for exactly this reason).
+     */
+    public boolean canShowMultipleImages() {
+        if (genericImages().size() > 1) {
+            return true;
+        }
+        return variants != null && variants.stream().anyMatch(variant -> !variantOnlyImageUrls(variant).isEmpty());
+    }
+
+    /**
      * The variant pre-selected the moment the product page loads, before any customer
      * interaction:
      * <ul>

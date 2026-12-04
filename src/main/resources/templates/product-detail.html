@@ -33,7 +33,7 @@
                  thumbs at init and append/remove the selected variant's own ones on top of them -
                  see updateGallery(). Hidden via th:hidden/JS whenever there's nothing to pick
                  between. -->
-            <div class="thumbs" id="product-thumbs" aria-label="Produktansichten" th:hidden="${gallery == null or gallery.size() <= 1}">
+            <div class="thumbs" id="product-thumbs" aria-label="Produktansichten" th:hidden="${!product.canShowMultipleImages()}">
                 <a th:each="image, loop : ${gallery}" th:href="${image.url()}"
                    th:aria-current="${loop.first} ? 'true' : null"
                    th:aria-label="|Ansicht ${loop.count} von ${loop.size} anzeigen|">

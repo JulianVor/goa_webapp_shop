@@ -112,6 +112,14 @@ if (form) {
     // javadoc), so it isn't a reliable "generic" fallback reference for updateGallery() below.
     // genericThumbUrls' own first entry always is one, since it's unaffected by that.
     const defaultPhotoSrc = genericThumbUrls[0] ?? (productPhoto ? productPhoto.src : null);
+    // Whether this product could EVER show more than one image, across every variant - NOT
+    // just "does the currently selected variant have more than one", which for a multi-option
+    // product (no pre-selected variant, see product-detail.html) would otherwise make
+    // updateGallery() below hide the whole thumbnail strip while nothing's picked yet, only for
+    // it to reappear once a variant with its own image is chosen - a confusing flicker instead
+    // of the strip just staying put throughout.
+    const canHaveMultipleImages = genericThumbUrls.length > 1
+        || variantData.some(v => v.images.length > 0);
 
     // Two-option products (e.g. a Trikot: Größe + Ausführung) render one choice-group per
     // option (see product-detail.html) instead of a flat, ambiguous list of all variants -
@@ -272,7 +280,7 @@ if (form) {
                 }
                 thumbsStrip.appendChild(link);
             });
-            thumbsStrip.hidden = urls.length <= 1;
+            thumbsStrip.hidden = !canHaveMultipleImages;
         }
         setActivePhoto(activeUrl);
     }

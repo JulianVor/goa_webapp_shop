@@ -262,6 +262,32 @@ class MedusaProductTest {
     }
 
     @Test
+    void canShowMultipleImagesIsTrueWhenAVariantHasItsOwnImageEvenWithOnlyOneGenericImage() {
+        // The real case this guards: a multi-option product (e.g. Trikot) with only one SHARED
+        // generic image (the immune front view, see genericImages()) but each Ausführung its
+        // own exclusive back print - before any variant is picked (no pre-selection, see
+        // defaultVariant()) the thumbnail strip must still stay visible instead of only
+        // appearing once a variant with its own image happens to be chosen.
+        var front = new MedusaProduct.Image("https://example.com/front.png");
+        var ohneFlockBack = new MedusaProduct.Image("https://example.com/ohne-flock-back.png");
+        MedusaProduct.Option groesse = new MedusaProduct.Option("Größe", List.of(new MedusaProduct.Option.Value("M", 0)));
+        MedusaProduct.Option ausfuehrung = new MedusaProduct.Option("Ausführung",
+                List.of(new MedusaProduct.Option.Value("Ohne Flock", 0)));
+        MedusaProduct.Variant mOhne = twoOptionVariant("v1", groesse, "M", ausfuehrung, "Ohne Flock", ohneFlockBack);
+        var product = new MedusaProduct("trikot", "Trikot", null, null, null,
+                List.of(front, ohneFlockBack), List.of(mOhne), List.of(groesse, ausfuehrung), null);
+
+        assertTrue(product.canShowMultipleImages());
+    }
+
+    @Test
+    void canShowMultipleImagesIsFalseWithOnlyOneImageAndNoVariantOwnImages() {
+        var product = shirt(size("Einheitsgröße", "10", 2, false));
+
+        assertFalse(product.canShowMultipleImages());
+    }
+
+    @Test
     void initialCoverImageUrlFallsBackToTheThumbnailWithoutAnyGalleryImages() {
         var product = new MedusaProduct("shirt", "Shirt", null, null,
                 "https://example.com/thumb.png", List.of(), List.of(), List.of(), null);
