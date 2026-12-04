@@ -115,7 +115,12 @@ if (form) {
 
     // Two-option products (e.g. a Trikot: Größe + Ausführung) render one choice-group per
     // option (see product-detail.html) instead of a flat, ambiguous list of all variants -
-    // resolves which variant the current combination is, without a server round-trip.
+    // resolves which variant the current combination is, without a server round-trip. None of
+    // these start pre-checked (see product-detail.html's own comment), so this also doubles as
+    // the "has the customer even finished picking one value per group yet" check.
+    const optionGroupCount = new Set(
+        Array.from(form.querySelectorAll('.product-option-input')).map(input => input.dataset.optionTitle)
+    ).size;
     function resolveMultiOptionVariant() {
         if (!resolvedVariantIdInput) return;
         const selections = {};
@@ -123,18 +128,24 @@ if (form) {
             selections[input.dataset.optionTitle] = input.value;
         }
         const keys = Object.keys(selections);
-        const matched = variantData.find(v => keys.length === Object.keys(v.options).length
-                && keys.every(key => v.options[key] === selections[key]));
+        // Fewer picks than option groups just means "not done choosing yet" - not an invalid
+        // combination, so no error message/disabled-without-explanation state for it.
+        const complete = keys.length === optionGroupCount;
+        const matched = complete
+            ? variantData.find(v => keys.length === Object.keys(v.options).length
+                    && keys.every(key => v.options[key] === selections[key]))
+            : null;
         resolvedVariantIdInput.value = matched ? matched.id : '';
         if (combinationMessage) {
-            if (!matched) {
+            if (!complete || matched) {
+                combinationMessage.hidden = true;
+            } else {
                 combinationMessage.textContent = 'Diese Kombination ist aktuell nicht verfügbar.';
                 combinationMessage.hidden = false;
-            } else if (matched.soldOut) {
+            }
+            if (matched?.soldOut) {
                 combinationMessage.textContent = 'Diese Kombination ist ausverkauft.';
                 combinationMessage.hidden = false;
-            } else {
-                combinationMessage.hidden = true;
             }
         }
         if (submitButton) {

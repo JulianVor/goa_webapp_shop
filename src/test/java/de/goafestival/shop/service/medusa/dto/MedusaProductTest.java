@@ -208,11 +208,11 @@ class MedusaProductTest {
     }
 
     @Test
-    void defaultVariantMatchesTheFirstRankedValueOfEveryOption() {
-        // The real bug this guards: "Ohne Flock" ranks BEFORE "Spezial Flock"/"Personalisierte
-        // Nummer / Name" for Ausführung, so it's the one pre-checked by default in the template -
-        // defaultVariant() must resolve to that exact combination, not just "the first variant
-        // Medusa happens to return".
+    void defaultVariantIsNullForAMultiOptionProduct() {
+        // Deliberately no pre-selected combination at all for a multi-option product (see
+        // defaultVariant()'s own javadoc for why - a mismatch between this and whatever a
+        // browser restores client-side used to cause the product photo to visibly "jump" right
+        // after load) - none of its radios are pre-checked in product-detail.html either.
         MedusaProduct.Option groesse = new MedusaProduct.Option("Größe", List.of(
                 new MedusaProduct.Option.Value("M", 0), new MedusaProduct.Option.Value("L", 1)));
         MedusaProduct.Option ausfuehrung = new MedusaProduct.Option("Ausführung", List.of(
@@ -224,7 +224,7 @@ class MedusaProductTest {
         var product = new MedusaProduct("trikot", "Trikot", null, null, null, List.of(),
                 List.of(mFlock, mOhne, lOhne), List.of(groesse, ausfuehrung), null);
 
-        assertEquals(mOhne, product.defaultVariant());
+        assertNull(product.defaultVariant());
     }
 
     @Test
@@ -245,7 +245,10 @@ class MedusaProductTest {
     }
 
     @Test
-    void initialCoverImageUrlPrefersTheDefaultVariantsOwnImageOverTheGeneralGallery() {
+    void initialCoverImageUrlAlwaysUsesTheGeneralGalleryForAMultiOptionProductEvenIfAVariantHasItsOwnImage() {
+        // No defaultVariant() to prefer an own image from anymore for a multi-option product
+        // (see its own javadoc) - the general gallery's own first image is shown instead,
+        // regardless of what any individual variant's own image would otherwise have been.
         var front = new MedusaProduct.Image("https://example.com/front.png");
         var ohneFlockBack = new MedusaProduct.Image("https://example.com/ohne-flock-back.png");
         MedusaProduct.Option groesse = new MedusaProduct.Option("Größe", List.of(new MedusaProduct.Option.Value("M", 0)));
@@ -254,19 +257,6 @@ class MedusaProductTest {
         MedusaProduct.Variant mOhne = twoOptionVariant("v1", groesse, "M", ausfuehrung, "Ohne Flock", ohneFlockBack);
         var product = new MedusaProduct("trikot", "Trikot", null, null, null,
                 List.of(front, ohneFlockBack), List.of(mOhne), List.of(groesse, ausfuehrung), null);
-
-        assertEquals("https://example.com/ohne-flock-back.png", product.initialCoverImageUrl());
-    }
-
-    @Test
-    void initialCoverImageUrlFallsBackToTheGeneralGalleryWhenTheDefaultVariantHasNoOwnImage() {
-        var front = new MedusaProduct.Image("https://example.com/front.png");
-        MedusaProduct.Option groesse = new MedusaProduct.Option("Größe", List.of(new MedusaProduct.Option.Value("M", 0)));
-        MedusaProduct.Option ausfuehrung = new MedusaProduct.Option("Ausführung",
-                List.of(new MedusaProduct.Option.Value("Ohne Flock", 0)));
-        MedusaProduct.Variant mOhne = twoOptionVariant("v1", groesse, "M", ausfuehrung, "Ohne Flock");
-        var product = new MedusaProduct("trikot", "Trikot", null, null, null,
-                List.of(front), List.of(mOhne), List.of(groesse, ausfuehrung), null);
 
         assertEquals("https://example.com/front.png", product.initialCoverImageUrl());
     }

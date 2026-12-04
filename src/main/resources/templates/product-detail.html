@@ -44,7 +44,11 @@
         <div class="purchase">
             <h1 th:text="${product.title()}">Produktname</h1>
             <div class="detail-price" aria-live="polite" aria-atomic="true">
-                <div id="initial-price"><span th:replace="~{fragments/price :: price(${initialPrice}, ${product.hasPriceRange()})}"></span></div>
+                <!-- Hidden by default for a multi-option product (see the picker below) - there's
+                     no pre-selected combination to show a price for until the customer actually
+                     picks one from every option group; shop.js takes over this element's hidden
+                     state from page load onward either way. -->
+                <div id="initial-price" th:hidden="${multiOption}"><span th:replace="~{fragments/price :: price(${initialPrice}, ${product.hasPriceRange()})}"></span></div>
                 <div th:each="variant : ${variants}" th:attr="data-price-for=${variant.id()}" hidden>
                     <span th:replace="~{fragments/price :: price(${variantPrices.get(variant.id())}, false)}"></span>
                 </div>
@@ -74,14 +78,16 @@
                     <dd th:each="variant : ${variants}" th:if="${variant.sku() != null}" th:attr="data-sku-for=${variant.id()}" hidden th:text="${variant.sku()}"></dd>
                 </div>
             </dl>
-            <!-- autocomplete="off": without it, browsers restore whichever Größe/Ausführung
-                 radio the customer last picked on a PREVIOUS visit to this exact URL (a native
-                 browser form-state-restore quirk, independent of the server-rendered "checked"
-                 attribute) - overriding the server's default-variant selection right after load,
-                 which then visibly swaps the main photo to that other variant's image a moment
-                 later (looks like a random "jump to another image" on page open, not tied to
-                 any actual click - the actual variant CHANGE jump, handled in shop.js's form
-                 "change" listener, is unrelated and still wanted). -->
+            <!-- autocomplete="off": browsers can restore whichever Größe/Ausführung radio the
+                 customer last picked on a PREVIOUS visit to this exact URL (a native browser
+                 form-state-restore quirk - confirmed still happening in Firefox even with this
+                 set, hence shop.js ALSO force-resets every radio to its own "checked" HTML
+                 attribute on load as a second line of defense - see its own comment there). None
+                 of the multi-option picker's radios below carry that attribute at all anymore
+                 (see its own comment) specifically so there is nothing server-rendered left to
+                 restore-and-mismatch in the first place - the actual variant CHANGE jump,
+                 handled in shop.js's form "change" listener once the customer does pick, is
+                 unrelated and still wanted. -->
             <form class="purchase-form" autocomplete="off" th:unless="${#lists.isEmpty(variants)}" th:action="@{/warenkorb/hinzufuegen}" method="post">
                 <input type="hidden" name="productId" th:value="${product.id()}"/>
                 <!-- Every variant's id/stock/personalization-need/option-values/own-images, read
@@ -114,11 +120,13 @@
 
                 <!-- Multiple options (e.g. a Trikot: Größe + Ausführung): one choice-group per
                      option instead of a flat list of "M", "M", "L", "L", ... - which option a
-                     value belongs to wouldn't otherwise be visible at all. shop.js resolves the
-                     matching variant from #variant-data as soon as one value per group is picked
-                     (all groups start pre-selected on their first value, so a variant is always
-                     resolved from page load onward) and writes its id into #resolved-variant-id -
-                     the actual "variantId" the form submits in this mode. -->
+                     value belongs to wouldn't otherwise be visible at all. None of these start
+                     pre-checked - deliberately no default selection at all (see
+                     MedusaProduct.defaultVariant()'s own javadoc for why), so price/photo stay
+                     hidden until the customer has picked one value per group. shop.js resolves
+                     the matching variant from #variant-data once that's the case and writes its
+                     id into #resolved-variant-id - the actual "variantId" the form submits in
+                     this mode. -->
                 <th:block th:if="${multiOption}">
                     <fieldset th:each="option, optionStat : ${product.options()}">
                         <legend th:text="${option.title()}">Option</legend>
@@ -126,7 +134,7 @@
                             <label class="choice" th:each="value, valueStat : ${product.valuesForOption(option.title())}">
                                 <input type="radio" required class="product-option-input"
                                        th:name="|product-option-${optionStat.index}|" th:value="${value}"
-                                       th:checked="${valueStat.first}" th:attr="data-option-title=${option.title()}"/>
+                                       th:attr="data-option-title=${option.title()}"/>
                                 <span class="choice-label"><strong th:text="${value}">M</strong></span>
                             </label>
                         </div>
