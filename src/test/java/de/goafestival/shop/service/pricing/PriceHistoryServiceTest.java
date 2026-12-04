@@ -10,6 +10,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -78,6 +79,52 @@ class PriceHistoryServiceTest {
         PriceDisplay display = service.resolve(variant("variant_1", "15.00"));
 
         assertFalse(display.isOnSale());
+    }
+
+    /**
+     * The whole point of lowestPricesLast30Days(List)/resolveAll(List): the same answer as
+     * calling lowestPriceLast30Days(String)/resolve(Variant) once per variant, but via a single
+     * findByVariantIdInOrderByObservedAtDesc() call instead of 2 queries PER variant - see
+     * StorefrontController.productDetail(), which otherwise did 2×N sequential database
+     * round-trips for an N-variant product (e.g. a Trikot with many Größe x Ausführung
+     * combinations) just to render its own detail page.
+     */
+    @Test
+    void resolveAllMatchesResolveCalledOncePerVariantButInOneRoundTrip() {
+        Instant cutoff = Instant.now().minus(30, ChronoUnit.DAYS);
+        PriceObservation v1OlderHigher = observation("variant_1", "20.00", cutoff.minus(1, ChronoUnit.DAYS));
+        PriceObservation v2RecentLower = observation("variant_2", "8.00", Instant.now().minus(5, ChronoUnit.DAYS));
+        when(repository.findByVariantIdInOrderByObservedAtDesc(List.of("variant_1", "variant_2")))
+                .thenReturn(List.of(v2RecentLower, v1OlderHigher));
+
+        Map<String, PriceDisplay> displays = service.resolveAll(List.of(
+                variant("variant_1", "15.00"), variant("variant_2", "10.00")));
+
+        assertEquals(2, displays.size());
+        assertTrue(displays.get("variant_1").isOnSale());
+        assertEquals(new BigDecimal("20.00"), displays.get("variant_1").referenceAmount());
+        assertFalse(displays.get("variant_2").isOnSale());
+    }
+
+    @Test
+    void resolveAllSkipsVariantsWithNoCalculatedPriceAtAll() {
+        when(repository.findByVariantIdInOrderByObservedAtDesc(List.of("variant_1"))).thenReturn(List.of());
+        MedusaProduct.Variant noPriceYet = new MedusaProduct.Variant("variant_2", "variant_2", null, null, null,
+                false, List.of(), null, List.of());
+
+        Map<String, PriceDisplay> displays = service.resolveAll(List.of(variant("variant_1", "15.00"), noPriceYet));
+
+        assertEquals(1, displays.size());
+        assertTrue(displays.containsKey("variant_1"));
+    }
+
+    private static PriceObservation observation(String variantId, String amount, Instant observedAt) {
+        PriceObservation observation = new PriceObservation();
+        observation.setVariantId(variantId);
+        observation.setAmount(new BigDecimal(amount));
+        observation.setCurrencyCode("eur");
+        observation.setObservedAt(observedAt);
+        return observation;
     }
 
     @Test

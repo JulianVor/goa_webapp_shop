@@ -112,14 +112,12 @@ public class StorefrontController {
         }
         model.addAttribute("product", product);
 
-        Map<String, PriceDisplay> variantPrices = new HashMap<>();
-        if (product.variants() != null) {
-            for (MedusaProduct.Variant variant : product.variants()) {
-                if (variant.calculated_price() != null && variant.calculated_price().calculated_amount() != null) {
-                    variantPrices.put(variant.id(), priceHistoryService.resolve(variant));
-                }
-            }
-        }
+        // resolveAll() instead of resolve() per variant in a loop: a product with many variants
+        // (e.g. a Trikot's Größe x Ausführung combinations) otherwise did 2 sequential database
+        // round-trips PER variant just to render its own detail page - see its javadoc.
+        Map<String, PriceDisplay> variantPrices = product.variants() != null
+                ? priceHistoryService.resolveAll(product.variants())
+                : Map.of();
         model.addAttribute("variantPrices", variantPrices);
         MedusaProduct.Variant lowestVariant = product.lowestPricedVariant();
         model.addAttribute("initialPrice", lowestVariant != null ? variantPrices.get(lowestVariant.id()) : null);

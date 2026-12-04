@@ -14,4 +14,15 @@ public interface PriceObservationRepository extends JpaRepository<PriceObservati
     Optional<PriceObservation> findTopByVariantIdAndObservedAtBeforeOrderByObservedAtDesc(String variantId, Instant cutoff);
 
     List<PriceObservation> findByVariantIdAndObservedAtGreaterThanEqual(String variantId, Instant cutoff);
+
+    /**
+     * Every observation ever recorded for any of these variants, newest first - used to compute
+     * lowestPriceLast30Days for a whole batch of variants (e.g. a product's variants on its
+     * detail page) in one round-trip instead of two per variant - see
+     * PriceHistoryService.lowestPricesLast30Days(List). A variant only ever accumulates a
+     * handful of rows (one per actual price change, see recordIfChanged), so fetching
+     * everything here and filtering/grouping in Java stays cheap even for a product with many
+     * variants.
+     */
+    List<PriceObservation> findByVariantIdInOrderByObservedAtDesc(List<String> variantIds);
 }
