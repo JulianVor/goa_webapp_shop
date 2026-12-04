@@ -43,7 +43,6 @@ if (form) {
     const productSoldOut = submitButton?.dataset.productSoldOut === 'true';
     const productPhoto = document.getElementById('product-photo');
     const thumbsStrip = document.querySelector('.thumbs');
-    const defaultPhotoSrc = productPhoto ? productPhoto.src : null;
     const previewNumber = document.getElementById('trikot-preview-number');
     const previewName = document.getElementById('trikot-preview-name');
     const numberInput = document.getElementById('personalization-number');
@@ -56,6 +55,12 @@ if (form) {
     const genericThumbUrls = thumbsStrip
         ? Array.from(thumbsStrip.querySelectorAll('a')).map(a => a.href)
         : [];
+    // NOT simply productPhoto's own src at this point - MedusaProduct.initialCoverImageUrl()
+    // may have server-rendered that to the page's pre-selected variant's own image already (so
+    // there's no client-side "jump" from the general photo to it right after load - see its
+    // javadoc), so it isn't a reliable "generic" fallback reference for updateGallery() below.
+    // genericThumbUrls' own first entry always is one, since it's unaffected by that.
+    const defaultPhotoSrc = genericThumbUrls[0] ?? (productPhoto ? productPhoto.src : null);
 
     // Two-option products (e.g. a Trikot: Größe + Ausführung) render one choice-group per
     // option (see product-detail.html) instead of a flat, ambiguous list of all variants -

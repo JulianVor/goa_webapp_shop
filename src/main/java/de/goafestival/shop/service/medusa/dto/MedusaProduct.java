@@ -125,6 +125,69 @@ public record MedusaProduct(
     }
 
     /**
+     * The variant pre-selected the moment the product page loads, before any customer
+     * interaction - mirrors EXACTLY how product-detail.html/shop.js resolve the initial
+     * selection themselves, so initialCoverImageUrl() below can render the matching photo
+     * server-side instead of shop.js swapping to it right after load (a visible "jump", e.g. a
+     * Trikot's default Ausführung happening to have its own back-view image - reported as
+     * looking like a timing glitch, but it was really just this exact, deterministic mismatch):
+     * <ul>
+     *   <li>a single-option product with exactly one variant total (single=true in
+     *       product-detail.html's own th:with) - that one variant.</li>
+     *   <li>a multi-option product (e.g. Trikot: Größe + Ausführung) - the variant matching the
+     *       FIRST value (by admin rank, see valuesForOption()) of every option, since each
+     *       choice-group's radios start pre-checked on their own first value.</li>
+     *   <li>anything else (a single-option product with more than one variant, e.g. a plain
+     *       T-shirt's flat Größe list) has NO default selection at all in the markup either -
+     *       the customer must actively pick one, so there's nothing to resolve here.</li>
+     * </ul>
+     */
+    public Variant defaultVariant() {
+        if (variants == null || variants.isEmpty()) {
+            return null;
+        }
+        boolean multiOption = options != null && options.size() > 1;
+        if (!multiOption) {
+            return variants.size() == 1 ? variants.get(0) : null;
+        }
+        Map<String, String> firstValueByOption = new LinkedHashMap<>();
+        for (Option option : options) {
+            List<String> values = valuesForOption(option.title());
+            if (values.isEmpty()) {
+                return null;
+            }
+            firstValueByOption.put(option.title(), values.get(0));
+        }
+        return variants.stream()
+                .filter(variant -> firstValueByOption.equals(variant.optionValuesByTitle()))
+                .findFirst()
+                .orElse(null);
+    }
+
+    /**
+     * The photo product-detail.html renders for its main image on first load - the pre-selected
+     * defaultVariant()'s own exclusive image if it has one, otherwise the general gallery's own
+     * first image, otherwise just the product's thumbnail. Exists so the server-rendered photo
+     * already matches whatever shop.js's own, identical default-selection logic would otherwise
+     * swap to right after load - see defaultVariant()'s javadoc for why that swap is worth
+     * avoiding.
+     */
+    public String initialCoverImageUrl() {
+        Variant defaultVariant = defaultVariant();
+        if (defaultVariant != null) {
+            List<String> ownImages = variantOnlyImageUrls(defaultVariant);
+            if (!ownImages.isEmpty()) {
+                return ownImages.get(0);
+            }
+        }
+        List<Image> generic = genericImages();
+        if (!generic.isEmpty()) {
+            return generic.get(0).url();
+        }
+        return thumbnail;
+    }
+
+    /**
      * Distinct values this product's variants use for one option, ordered the same way the
      * Medusa Admin's own "Options" page orders them (Größe → S/M/L/XL/2XL/3XL's drag-to-reorder
      * rank, see Option.Value) rather than whatever order variants happen to be returned in -

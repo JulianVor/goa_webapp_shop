@@ -184,6 +184,16 @@ dieses Feld überhaupt nichts zurück (direkt gegen die rohe API-Antwort verifiz
 ursprünglich dazu führte, dass trotz korrekt im Admin zugewiesenem Varianten-Bild auf der
 Produktseite immer alle Bilder angezeigt wurden (siehe `MedusaStoreClient.getProduct()`).
 
+**Kein "Sprung" beim Laden der Seite:** Hat die beim Laden standardmäßig vorausgewählte
+Kombination (bei zwei Optionen: jeweils der erste Wert jeder Gruppe nach Admin-Rang, siehe
+oben) selbst ein eigenes Bild (z.B. weil "Ohne Flock" vor "Spezial Flock" einsortiert ist
+und eine eigene Rückseite hat), wird dieses Bild direkt serverseitig als Titelbild
+gerendert (`MedusaProduct.initialCoverImageUrl()`/`defaultVariant()`), statt es erst nach
+dem Laden per JavaScript einzutauschen - sonst sähe man kurz das allgemeine Vorderseiten-Bild
+aufblitzen, bevor es sofort durch das Varianten-Bild ersetzt wird. `defaultVariant()`
+bildet dafür exakt dieselbe Vorauswahl-Logik nach, die product-detail.html/shop.js für die
+Radiobuttons selbst verwenden (ansonsten entstünde hier ein neuer, umgekehrter Mismatch).
+
 Während der Kunde Rückennummer/Name eintippt, erscheint die Live-Vorschau **direkt auf
 diesem Bild** (nicht mehr separat darunter) - reines Frontend, kein Server-Rendering,
 aktualisiert sich bei jedem Tastendruck. Sie erscheint dabei ausschließlich, während auch

@@ -198,4 +198,84 @@ class MedusaProductTest {
                 List.of(new MedusaProduct.Variant.OptionValue(value1, option1),
                         new MedusaProduct.Variant.OptionValue(value2, option2)), null, List.of());
     }
+
+    private MedusaProduct.Variant twoOptionVariant(String id, MedusaProduct.Option option1, String value1,
+                                                     MedusaProduct.Option option2, String value2,
+                                                     MedusaProduct.Image... ownImages) {
+        return new MedusaProduct.Variant(id, value1 + " / " + value2, null, null, null, null,
+                List.of(new MedusaProduct.Variant.OptionValue(value1, option1),
+                        new MedusaProduct.Variant.OptionValue(value2, option2)), null, List.of(ownImages));
+    }
+
+    @Test
+    void defaultVariantMatchesTheFirstRankedValueOfEveryOption() {
+        // The real bug this guards: "Ohne Flock" ranks BEFORE "Spezial Flock"/"Personalisierte
+        // Nummer / Name" for Ausführung, so it's the one pre-checked by default in the template -
+        // defaultVariant() must resolve to that exact combination, not just "the first variant
+        // Medusa happens to return".
+        MedusaProduct.Option groesse = new MedusaProduct.Option("Größe", List.of(
+                new MedusaProduct.Option.Value("M", 0), new MedusaProduct.Option.Value("L", 1)));
+        MedusaProduct.Option ausfuehrung = new MedusaProduct.Option("Ausführung", List.of(
+                new MedusaProduct.Option.Value("Ohne Flock", 0),
+                new MedusaProduct.Option.Value("Spezial Flock", 1)));
+        MedusaProduct.Variant mFlock = twoOptionVariant("v1", groesse, "M", ausfuehrung, "Spezial Flock");
+        MedusaProduct.Variant mOhne = twoOptionVariant("v2", groesse, "M", ausfuehrung, "Ohne Flock");
+        MedusaProduct.Variant lOhne = twoOptionVariant("v3", groesse, "L", ausfuehrung, "Ohne Flock");
+        var product = new MedusaProduct("trikot", "Trikot", null, null, null, List.of(),
+                List.of(mFlock, mOhne, lOhne), List.of(groesse, ausfuehrung), null);
+
+        assertEquals(mOhne, product.defaultVariant());
+    }
+
+    @Test
+    void defaultVariantIsTheSingleVariantForASingleOptionSingleVariantProduct() {
+        var variant = size("Einheitsgröße", "10", 2, false);
+        var product = shirt(variant);
+
+        assertEquals(variant, product.defaultVariant());
+    }
+
+    @Test
+    void defaultVariantIsNullForAFlatMultiVariantSingleOptionList() {
+        // Matches product-detail.html: none of a flat Größe list's radios are pre-checked by
+        // default when there's more than one variant - the customer must actively pick one.
+        var product = shirt(size("S", "10", 2, false), size("M", "10", 2, false));
+
+        assertNull(product.defaultVariant());
+    }
+
+    @Test
+    void initialCoverImageUrlPrefersTheDefaultVariantsOwnImageOverTheGeneralGallery() {
+        var front = new MedusaProduct.Image("https://example.com/front.png");
+        var ohneFlockBack = new MedusaProduct.Image("https://example.com/ohne-flock-back.png");
+        MedusaProduct.Option groesse = new MedusaProduct.Option("Größe", List.of(new MedusaProduct.Option.Value("M", 0)));
+        MedusaProduct.Option ausfuehrung = new MedusaProduct.Option("Ausführung",
+                List.of(new MedusaProduct.Option.Value("Ohne Flock", 0)));
+        MedusaProduct.Variant mOhne = twoOptionVariant("v1", groesse, "M", ausfuehrung, "Ohne Flock", ohneFlockBack);
+        var product = new MedusaProduct("trikot", "Trikot", null, null, null,
+                List.of(front, ohneFlockBack), List.of(mOhne), List.of(groesse, ausfuehrung), null);
+
+        assertEquals("https://example.com/ohne-flock-back.png", product.initialCoverImageUrl());
+    }
+
+    @Test
+    void initialCoverImageUrlFallsBackToTheGeneralGalleryWhenTheDefaultVariantHasNoOwnImage() {
+        var front = new MedusaProduct.Image("https://example.com/front.png");
+        MedusaProduct.Option groesse = new MedusaProduct.Option("Größe", List.of(new MedusaProduct.Option.Value("M", 0)));
+        MedusaProduct.Option ausfuehrung = new MedusaProduct.Option("Ausführung",
+                List.of(new MedusaProduct.Option.Value("Ohne Flock", 0)));
+        MedusaProduct.Variant mOhne = twoOptionVariant("v1", groesse, "M", ausfuehrung, "Ohne Flock");
+        var product = new MedusaProduct("trikot", "Trikot", null, null, null,
+                List.of(front), List.of(mOhne), List.of(groesse, ausfuehrung), null);
+
+        assertEquals("https://example.com/front.png", product.initialCoverImageUrl());
+    }
+
+    @Test
+    void initialCoverImageUrlFallsBackToTheThumbnailWithoutAnyGalleryImages() {
+        var product = new MedusaProduct("shirt", "Shirt", null, null,
+                "https://example.com/thumb.png", List.of(), List.of(), List.of(), null);
+
+        assertEquals("https://example.com/thumb.png", product.initialCoverImageUrl());
+    }
 }
