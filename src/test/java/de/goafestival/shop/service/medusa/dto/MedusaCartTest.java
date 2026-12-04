@@ -27,6 +27,25 @@ class MedusaCartTest {
     }
 
     @Test
+    void personalizedItemIgnoresTheGenericImageMedusaAlwaysInjectsIntoVariantImages() {
+        // Confirmed Medusa 2.18.0 bug (see MedusaStoreClient.getProduct()): a variant's own
+        // "images" always also contains the product's own rank-0 generic image, no matter which
+        // variant you ask for - naively taking imageUrls().get(0) (the bug this test guards
+        // against) then picks THAT generic image instead of the variant's genuinely own one,
+        // whichever happens to come first in Medusa's response.
+        var genericFront = new MedusaProduct.Image("https://example.com/front-generic.png");
+        var personalizedVariant = new MedusaProduct.Variant("v-personal", "v-personal", null, null,
+                null, null, List.of(), null,
+                List.of(genericFront, new MedusaProduct.Image("https://example.com/back-template.png")));
+        var product = new MedusaProduct("trikot", "Trikot", null, null, null,
+                List.of(genericFront), List.of(personalizedVariant), List.of(), null);
+        var item = lineItem("v-personal", "https://example.com/front.png",
+                Map.of("rueckennummer", "27", "rueckenname", "Heimfeld"));
+
+        assertEquals("https://example.com/back-template.png", item.previewImageUrl(product));
+    }
+
+    @Test
     void nonPersonalizedItemKeepsTheRegularThumbnailEvenIfItsVariantHasItsOwnImage() {
         // "Spezial Flock" might also have its own image configured in Medusa, but without
         // rueckennummer/rueckenname metadata the cart must still show the regular front view.

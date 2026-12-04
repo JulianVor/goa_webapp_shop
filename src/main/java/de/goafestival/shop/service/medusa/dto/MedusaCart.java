@@ -65,13 +65,18 @@ public record MedusaCart(
         }
 
         /**
-         * The image to show for this line item in the cart - the selected variant's own image
-         * (e.g. a Trikot's personalized back print - see MedusaProduct.Variant.imageUrls()) ONLY
-         * if this item was actually personalized (personalizationLabel() != null), otherwise the
-         * regular thumbnail/general product image, exactly as before this existed. Deliberately
-         * NOT "use the variant's own image whenever it has one" - e.g. a Trikot's "Spezial
-         * Flock" variant may have its own image too, but the cart should still show the regular
-         * front view for that one, only a genuinely personalized item gets its own back print.
+         * The image to show for this line item in the cart - the selected variant's own,
+         * genuinely exclusive image (e.g. a Trikot's back print - see
+         * MedusaProduct.variantOnlyImageUrls(), the same method the product detail page/shop.js
+         * use to decide this) ONLY if this item was actually personalized (personalizationLabel()
+         * != null), otherwise the regular thumbnail/general product image, exactly as before this
+         * existed. Deliberately NOT "use the variant's own image whenever it has one" - e.g. a
+         * Trikot's "Spezial Flock" variant may have its own image too, but the cart should still
+         * show the regular front view for that one, only a genuinely personalized item gets its
+         * own back print. Deliberately also NOT variant.imageUrls() directly: that includes the
+         * variant's thumbnail/images as Medusa returns them, which (confirmed Medusa 2.18.0 bug,
+         * see MedusaStoreClient.getProduct()) always also carries the product's own generic
+         * front image - variantOnlyImageUrls() is what actually filters that back out.
          *
          * <p>Takes the already-resolved product (see StorefrontController.addCartProductDetails()
          * / "cartProducts" in cart.html) to look up the matching variant - no extra Medusa call
@@ -83,7 +88,7 @@ public record MedusaCart(
                 Optional<String> ownImage = product.variants().stream()
                         .filter(variant -> variant.id() != null && variant.id().equals(variant_id))
                         .findFirst()
-                        .map(MedusaProduct.Variant::imageUrls)
+                        .map(product::variantOnlyImageUrls)
                         .filter(urls -> !urls.isEmpty())
                         .map(urls -> urls.get(0));
                 if (ownImage.isPresent()) {
