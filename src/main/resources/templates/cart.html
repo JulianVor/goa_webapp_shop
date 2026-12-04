@@ -16,8 +16,8 @@
     <th:block th:if="${cart != null and not #lists.isEmpty(cart.items())}">
         <ul class="cart-lines">
             <li class="cart-line" th:each="item : ${cart.items()}" th:with="product=${cartProducts.get(item.product_id())}">
-                <div class="line-photo" th:if="${item.thumbnail() != null or (product != null and product.imageForCard() != null)}">
-                    <img th:src="${item.thumbnail() ?: product.imageForCard()}" alt=""/>
+                <div class="line-photo" th:if="${item.previewImageUrl(product) != null}">
+                    <img th:src="${item.previewImageUrl(product)}" alt=""/>
                 </div>
                 <div class="line-info">
                     <strong th:text="${item.title()}">Produktname</strong>

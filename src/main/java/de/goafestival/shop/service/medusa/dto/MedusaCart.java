@@ -5,6 +5,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record MedusaCart(
@@ -61,6 +62,38 @@ public record MedusaCart(
                 return null;
             }
             return "Nr. " + (number != null ? number : "?") + " – " + (name != null ? name : "?");
+        }
+
+        /**
+         * The image to show for this line item in the cart - the selected variant's own image
+         * (e.g. a Trikot's personalized back print - see MedusaProduct.Variant.imageUrls()) ONLY
+         * if this item was actually personalized (personalizationLabel() != null), otherwise the
+         * regular thumbnail/general product image, exactly as before this existed. Deliberately
+         * NOT "use the variant's own image whenever it has one" - e.g. a Trikot's "Spezial
+         * Flock" variant may have its own image too, but the cart should still show the regular
+         * front view for that one, only a genuinely personalized item gets its own back print.
+         *
+         * <p>Takes the already-resolved product (see StorefrontController.addCartProductDetails()
+         * / "cartProducts" in cart.html) to look up the matching variant - no extra Medusa call
+         * needed, that product is already fetched there anyway (for the quantity cap), via the
+         * same getProduct() that already requests each variant's own images.
+         */
+        public String previewImageUrl(MedusaProduct product) {
+            if (personalizationLabel() != null && product != null && product.variants() != null) {
+                Optional<String> ownImage = product.variants().stream()
+                        .filter(variant -> variant.id() != null && variant.id().equals(variant_id))
+                        .findFirst()
+                        .map(MedusaProduct.Variant::imageUrls)
+                        .filter(urls -> !urls.isEmpty())
+                        .map(urls -> urls.get(0));
+                if (ownImage.isPresent()) {
+                    return ownImage.get();
+                }
+            }
+            if (thumbnail != null && !thumbnail.isBlank()) {
+                return thumbnail;
+            }
+            return product != null ? product.imageForCard() : null;
         }
 
         /**

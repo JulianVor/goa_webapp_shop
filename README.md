@@ -126,7 +126,14 @@ Flock vs. individuell mit Rückennummer und Name - gilt eine bewusste Aufteilung
   Diese Metadata wandert unverändert von Cart-Item zu Order-Item durch (Medusas eigene
   `completeCartWorkflow`) und erscheint:
   - im Warenkorb des Kunden (`cart.html`) und in der Bestellbestätigungsmail, zur eigenen
-    Kontrolle vor/nach dem Kauf,
+    Kontrolle vor/nach dem Kauf. Im Warenkorb zeigt ein wirklich personalisiertes Teil dabei
+    auch gleich sein eigenes Bild (z.B. die Rückseite mit "LIVE IM FELD") statt des normalen
+    Vorderseiten-Fotos - andere Varianten desselben Produkts (z.B. "Spezial Flock", auch wenn
+    die ihr eigenes Bild in Medusa hat) bleiben unverändert beim normalen Foto, da es nur auf
+    `personalizationLabel() != null` ankommt, nicht darauf, ob irgendeine Variante ein eigenes
+    Bild hat (siehe `MedusaCart.LineItem.previewImageUrl()`) - kein zusätzlicher Medusa-Call
+    nötig, das Produkt samt Varianten-Bildern ist für die Mengenbegrenzung ohnehin schon
+    geladen (`StorefrontController.addCartProductDetails()`).
   - auf der **Vorbestellungen**-Seite (`/admin/vorbestellungen`) für die Person, die das
     Trikot flockt - dort bleibt ein personalisiertes Teil immer eine eigene Zeile/einen
     eigenen Eintrag (z.B. "1x M (Nr. 10 – Mustermann)"), auch wenn ein zweites Teil
