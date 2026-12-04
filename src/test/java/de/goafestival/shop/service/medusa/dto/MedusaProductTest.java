@@ -121,6 +121,31 @@ class MedusaProductTest {
     }
 
     @Test
+    void genericImagesKeepsEveryImageSharedByAllVariantsNotJustTheFirstOne() {
+        // The real case this guards (seen live on the Trikot): a SECOND genuinely unassigned
+        // example image also ended up excluded, because the original implementation only ever
+        // exempted images.get(0) from exclusion - too narrow if Medusa's own bug (see
+        // isExclusiveToSomeVariants()'s javadoc) duplicates more than just the very first image
+        // into every variant. Any image EVERY variant's own images include - not just the first
+        // one - must stay in the general gallery; only ones exclusive to a SUBSET don't.
+        var front = new MedusaProduct.Image("https://example.com/front.png");
+        var example = new MedusaProduct.Image("https://example.com/example.png");
+        var ohneFlockBack = new MedusaProduct.Image("https://example.com/ohne-flock-back.png");
+        var v1 = new MedusaProduct.Variant("v1", "S", null, null, null, null, List.of(), null,
+                List.of(front, example, ohneFlockBack));
+        var v2 = new MedusaProduct.Variant("v2", "M", null, null, null, null, List.of(), null,
+                List.of(front, example));
+        var v3 = new MedusaProduct.Variant("v3", "L", null, null, null, null, List.of(), null,
+                List.of(front, example));
+        var product = new MedusaProduct("trikot", "Trikot", null, null, null,
+                List.of(front, example, ohneFlockBack), List.of(v1, v2, v3), List.of(), null);
+
+        assertEquals(List.of(front, example), product.genericImages());
+        assertEquals(List.of("https://example.com/ohne-flock-back.png"), product.variantOnlyImageUrls(v1));
+        assertEquals(List.of(), product.variantOnlyImageUrls(v2));
+    }
+
+    @Test
     void variantOnlyImageUrlsIsEmptyWhenTheVariantHasNoOwnImageAtAll() {
         var noOwnImages = shirt(size("S", "10", 2, false), size("M", "10", 2, false));
         var front = new MedusaProduct.Image("https://example.com/front.png");

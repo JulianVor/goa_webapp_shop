@@ -7,7 +7,6 @@ import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.Comparator;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -75,41 +74,40 @@ public record MedusaProduct(
 
     /**
      * This product's gallery images that should always show regardless of which variant is
-     * selected (e.g. a Trikot's front view) - every image EXCEPT the first/rank-0 one is
-     * excluded here as soon as some variant claims it as its own (see Variant.imageUrls()), so
-     * it instead only shows while that variant is selected - see variantOnlyImageUrls() and
+     * selected (e.g. a Trikot's front view) - an image is excluded here as soon as it's exclusive
+     * to a strict SUBSET of this product's variants (see isExclusiveToSomeVariants() below), so
+     * it instead only shows while one of those is selected - see variantOnlyImageUrls() and
      * product-detail.html/shop.js's updateGallery().
-     *
-     * <p>The first/rank-0 image is deliberately NEVER excluded, even if a variant's own images
-     * claim it too - the Medusa Admin only lets you assign a variant its own image by picking
-     * from images ALREADY in this general gallery (confirmed: there's no way in the Admin UI to
-     * give a variant an image that isn't also part of the product's own Media first), so without
-     * this exception, EVERY variant-exclusive image would end up excluded from here and nothing
-     * would ever show as "this variant's own extra image" - defeating the whole feature.
-     * Additionally, Medusa's variants.images relation has a confirmed bug (checked directly
-     * against the product_variant_product_image table on 2.18.0: no pivot row for it at all)
-     * where a variant's own images ALWAYS also include the product's first/rank-0 image no
-     * matter which variant you ask for, independent of product.thumbnail - so that one specific
-     * image can never be reliably told apart from a genuine claim on it anyway. In practice this
-     * just means: put the one image that should always show no matter what (e.g. "Vorderseite")
-     * first in the product's own Media order: everything else can freely be handed to one or
-     * more variants to make it theirs alone.
      */
     public List<Image> genericImages() {
         if (images == null) {
             return List.of();
         }
-        if (variants == null || images.isEmpty()) {
+        if (variants == null || variants.isEmpty() || images.isEmpty()) {
             return images;
         }
-        String immuneUrl = images.get(0).url();
-        Set<String> variantClaimedUrls = new HashSet<>();
-        for (Variant variant : variants) {
-            variantClaimedUrls.addAll(variant.imageUrls());
-        }
-        return images.stream()
-                .filter(image -> image.url().equals(immuneUrl) || !variantClaimedUrls.contains(image.url()))
-                .toList();
+        return images.stream().filter(image -> !isExclusiveToSomeVariants(image.url())).toList();
+    }
+
+    /**
+     * Whether this url is genuinely exclusive to a strict subset of this product's variants -
+     * i.e. claimed by at least one of them (see Variant.imageUrls()), but not every one of them.
+     * An image EVERY variant's own images include (whether genuinely assigned to each one, or
+     * because of a confirmed Medusa 2.18.0 bug - checked directly against the
+     * product_variant_product_image table - where a variant's own "images" relation always ALSO
+     * contains certain of the product's own general images no matter which variant you ask for)
+     * isn't actually distinguishing between combinations, so it belongs in the always-shown
+     * general gallery instead - exactly like one no variant claims at all. The Medusa Admin only
+     * lets you assign a variant its own image by picking from images already in the product's
+     * general gallery (confirmed: there's no way in the Admin UI to give a variant an image that
+     * isn't also part of the product's own Media first), so a variant-exclusive image is
+     * necessarily also one of these. Counting how many variants claim each image (rather than
+     * hardcoding "only the very first image is ever exempt", this method's original shape) also
+     * covers that Medusa bug actually affecting more than one image.
+     */
+    private boolean isExclusiveToSomeVariants(String url) {
+        long claimedByCount = variants.stream().filter(variant -> variant.imageUrls().contains(url)).count();
+        return claimedByCount > 0 && claimedByCount < variants.size();
     }
 
     /**
