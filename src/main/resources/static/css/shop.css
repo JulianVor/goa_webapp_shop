@@ -123,7 +123,14 @@ h2 { font-size: clamp(1.65rem, 2.7vw, 2.25rem); }
    based sizing as-is, scaled down automatically since it's relative to THIS (much smaller)
    container instead of .detail-media. Flex items (.thumbs is display:flex) are always
    block-level regardless of <a>'s own default "inline", so container-type applies here fine. */
-.thumbs a { position: relative; container-type: inline-size; overflow: hidden; padding: 3px; border: 2px solid transparent; border-radius: .3rem; }
+/* Explicit width/height (matching .thumbs img below), not left to shrink-to-fit its image like
+   before container-type was added: "inline-size" containment stops the browser from using a
+   contained element's own content to size it, so a plain auto/shrink-to-fit width collapsed to
+   almost nothing (the thumbnail strip visibly broke, down to thin pill-shaped links). */
+.thumbs a {
+    position: relative; container-type: inline-size; overflow: hidden;
+    width: 3.5rem; height: 3.5rem; padding: 3px; border: 2px solid transparent; border-radius: .3rem;
+}
 .thumbs a[aria-current=true] { border-color: var(--color-heading); }
 .thumbs img { width: 3.5rem; height: 3.5rem; background: #f6f4f0; object-fit: contain; }
 .purchase { min-width: 0; overflow-wrap: anywhere; }
