@@ -13,6 +13,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 
 /**
  * Protects this app's own small admin area (shop texts/legal pages/maintenance
@@ -51,6 +52,17 @@ public class SecurityConfig {
         http.addFilterBefore(new ShopLockFilter(adminUsername, adminPassword, shopSettingsService),
                 UsernamePasswordAuthenticationFilter.class);
         http
+                // Default (session-based) CSRF storage lazily calls request.getSession() the
+                // moment Thymeleaf renders a form's hidden CSRF field - on a large page (e.g.
+                // the Trikot detail page's many variants/options) that can happen only after
+                // the response has already been auto-flushed/committed, which throws
+                // IllegalStateException and aborts the render mid-page (purchase form, gallery
+                // thumbnails and description all missing, but headers/status already sent as
+                // 200 - see product-detail.html's purchase-form). A cookie-backed repository
+                // needs no HttpSession, so it can't hit that; in the rare case the cookie
+                // itself can't be (re)written because the response is already committed, that
+                // write is just silently dropped instead of throwing.
+                .csrf(csrf -> csrf.csrfTokenRepository(new CookieCsrfTokenRepository()))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         .anyRequest().permitAll())
